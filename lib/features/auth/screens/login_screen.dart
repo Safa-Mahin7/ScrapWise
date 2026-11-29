@@ -305,6 +305,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
+            Center(
+              child: PopupMenuButton<String>(
+                enabled: !_isSubmitting && !widget.isLoading,
+                onSelected: (route) => context.go(route),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                      value: AppConstants.routeTraderApplication,
+                      child: Text(l10n.traderApplicationTitle)),
+                  PopupMenuItem(
+                      value: AppConstants.routeTraderInvitation,
+                      child: Text(l10n.traderInvitationTitle)),
+                  PopupMenuItem(
+                      value: AppConstants.routeCollectorInvitation,
+                      child: Text(l10n.collectorInvitationTitle)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(l10n.adminInvites),
+                ),
+              ),
+            ),
           ],
         ),
       ),

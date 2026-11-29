@@ -1,11 +1,14 @@
 
-from datetime import date
+from collections import Counter
+from datetime import date, datetime, timezone
+from math import isfinite
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
 
 from ..auth.dependencies import get_auth_db, has_permissions, require_roles
+from ..services.trader_dispatch import eligible_pickup_filter
 from ..schemas.pickup_request import (
     PickupAssignmentRequest,
     PickupRequestCreate,
@@ -239,6 +242,8 @@ def assign_pickup(
             if (
                 existing_collector is None
                 or existing_collector.get("invited_by_user_id") != user["user_id"]
+                or "assigned_trader_id" in pickup
+                and pickup["assigned_trader_id"] != user["user_id"]
             ):
                 raise HTTPException(
                     status_code=403,
@@ -259,13 +264,25 @@ def assign_pickup(
         ):
             raise HTTPException(status_code=403, detail="Collector is not in this trader's team")
 
+        eligibility = None
+        if user["role"] == "trader" and not existing_collector_id:
+            eligibility = eligible_pickup_filter(user, database)
+            if eligibility is None or not database["pickup_requests"].find_one(
+                {"request_id": request_id, **eligibility}, {"_id": 1}
+            ):
+                raise HTTPException(status_code=403, detail="Pickup is outside this trader's verified service profile")
+
         assignment_filter = {
             "request_id": request_id,
             "status": "pending",
             "collection_transaction_id": {"$exists": False},
+            **(eligibility or {}),
         }
+        trader_id = collector.get("invited_by_user_id")
+        if not isinstance(trader_id, str) or not trader_id:
+            trader_id = None
         observed_values = []
-        for field in ("assigned_collector_id", "assigned_by_user_id"):
+        for field in ("assigned_collector_id", "assigned_by_user_id", "assigned_trader_id"):
             present = field in pickup
             assignment_filter[field] = {"$exists": present}
             if present:
@@ -278,10 +295,19 @@ def assign_pickup(
 
         result = database["pickup_requests"].update_one(
             assignment_filter,
-            {"$set": {
-                "assigned_collector_id": collector["user_id"],
-                "assigned_by_user_id": user["user_id"],
-            }},
+            {
+                "$set": {
+                    "assigned_collector_id": collector["user_id"],
+                    "assigned_by_user_id": user["user_id"],
+                    "assigned_trader_id": trader_id,
+                },
+                "$push": {"assignment_history": {
+                    "collector_id": collector["user_id"],
+                    "actor_user_id": user["user_id"],
+                    "trader_id": trader_id,
+                    "assigned_at": datetime.now(timezone.utc),
+                }},
+            },
         )
         if not result.matched_count:
             raise HTTPException(status_code=409, detail="Pickup assignment changed")
@@ -310,12 +336,27 @@ def cluster_pending_requests(
     if not has_permissions(admin, "pickups:cluster"):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     try:
-        return generate_pickup_clusters(
+        result = generate_pickup_clusters(
             database["pickup_requests"],
             database["pickup_clusters"],
             eps_metres=payload.eps_metres,
             min_samples=payload.min_samples,
         )
+        if run_id := result.get("clustering_run_id"):
+            database["pickup_cluster_runs"].update_one(
+                {"_id": run_id},
+                {"$set": {"eps_metres": payload.eps_metres, "min_samples": payload.min_samples}},
+                upsert=True,
+            )
+        # PyMongo adds ObjectIds to inserted summaries, and pandas can emit
+        # NaN coordinates for rejected points. Neither belongs in the JSON response.
+        for key in ("assignments", "clusters"):
+            result[key] = [
+                {name: None if isinstance(value, float) and not isfinite(value) else value
+                 for name, value in record.items() if name != "_id"}
+                for record in result[key]
+            ]
+        return result
     except ValueError as error:
         raise HTTPException(
             status_code=400,
@@ -354,6 +395,16 @@ def get_pickup_heatmap(
     if locality_id:
         query["locality_id"] = locality_id
 
+    output = pickup_heatmap_data(database, query)
+    return {**output, "filters": {
+        "pickup_date": pickup_date.isoformat() if pickup_date else None,
+        "time_slot": time_slot,
+        "locality_id": locality_id,
+    }}
+
+
+def pickup_heatmap_data(database, query):
+    """Existing heatmap read model. Callers must scope the query before reading."""
     try:
         documents = database["pickup_requests"].find(
             query,
@@ -364,13 +415,18 @@ def get_pickup_heatmap(
                 "longitude": 1,
                 "preferred_date": 1,
                 "preferred_time_slot": 1,
+                "materials": 1,
             },
         )
 
         points = []
         invalid_coordinates = 0
 
+        localities = Counter()
+        materials = Counter()
         for document in documents:
+            localities[document.get("locality_id") or "unknown"] += 1
+            materials.update(set(document.get("materials") or []))
             try:
                 latitude = float(document["latitude"])
                 longitude = float(document["longitude"])
@@ -390,6 +446,7 @@ def get_pickup_heatmap(
                 "latitude": latitude,
                 "longitude": longitude,
                 "intensity": 1.0,
+                "materials": document.get("materials") or [],
                 "preferred_date": document.get("preferred_date"),
                 "preferred_time_slot": document.get(
                     "preferred_time_slot"
@@ -403,13 +460,10 @@ def get_pickup_heatmap(
             "request_count": len(points),
             "invalid_coordinate_records": invalid_coordinates,
             "heatmap_points": points,
-            "filters": {
-                "pickup_date": (
-                    pickup_date.isoformat() if pickup_date else None
-                ),
-                "time_slot": time_slot,
-                "locality_id": locality_id,
-            },
+            "matching_request_count": sum(localities.values()),
+            "locality_counts": dict(localities),
+            "material_counts": dict(materials),
+
         }
 
     except PyMongoError as error:

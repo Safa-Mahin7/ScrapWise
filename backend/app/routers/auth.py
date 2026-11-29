@@ -6,6 +6,8 @@ an actual provider is configured. API clients never choose their own roles.
 from datetime import datetime, timedelta
 from functools import partial
 import os
+import re
+from typing import Literal
 import secrets
 from threading import BoundedSemaphore
 from uuid import uuid4
@@ -13,7 +15,7 @@ from uuid import uuid4
 from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -22,9 +24,10 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from backend.app.auth import sms
 from backend.app.auth.dependencies import (
-    bearer, current_user, get_auth_db, require_roles, session_account_is_active,
+    bearer, current_user, get_auth_db, has_permissions, require_roles, session_account_is_active,
 )
 from backend.app.auth.schemas import (
+    AdminCollectorInvitation, AdminTraderInvitation, TraderRejection,
     ChangeMobileConfirm, ChangeMobileRequest, CollectorActivation,
     GoogleHouseholdRegistration, GoogleLinkRequest, GoogleTokenRequest,
     HouseholdRegistration, InvitationOtpRequest, InviteCollector,
@@ -121,6 +124,10 @@ def initialize_auth_indexes(database=None) -> None:
     database['auth_mobile_changes'].create_index('expires_at', expireAfterSeconds=0)
     database['auth_collector_invitations'].create_index('token_hash', unique=True)
     database['auth_collector_invitations'].create_index('expires_at', expireAfterSeconds=0)
+    database['auth_collector_invitations'].create_index('pending_mobile', unique=True, sparse=True)
+    database['users'].create_index('activation_invitation_id', unique=True, sparse=True)
+    database['users'].create_index([('role', ASCENDING), ('status', ASCENDING)])
+    database['users'].create_index([('invited_by_user_id', ASCENDING), ('role', ASCENDING)])
 
 
 def _public_user(user: dict) -> UserResponse:
@@ -538,6 +545,7 @@ def login(payload: LoginRequest, request: Request, response: Response,
 @router.post('/google/login', response_model=LoginResponse)
 def login_with_google(
     payload: GoogleTokenRequest,
+    response: Response,
     database=Depends(get_auth_db),
 ):
     claims = _verify_google_id_token(payload.id_token)
@@ -546,6 +554,7 @@ def login_with_google(
         raise HTTPException(status_code=404, detail='Google identity is not linked')
     if user.get('status') != 'active' or not user.get('phone_verified'):
         raise HTTPException(status_code=403, detail='Account is not active or verified')
+    response.headers['Cache-Control'] = 'no-store'
     return _make_session(database, user)
 
 
@@ -724,72 +733,171 @@ def reset_password(
     return {'message': 'Password changed. Sign in again'}
 
 
-@router.post('/collector/invitations', status_code=201)
-def invite_collector(payload: InviteCollector, database=Depends(get_auth_db),
-                     trader=Depends(require_roles('trader'))):
+def _eligible_trader(database, trader_id):
+    trader = database['users'].find_one({
+        'user_id': trader_id, 'role': 'trader', 'status': 'active',
+        'phone_verified': True,
+    })
+    if not trader:
+        raise HTTPException(status_code=409, detail='Select an active, verified Trader')
+    return trader
+
+
+def _managed_invitation(database, payload, response, actor, role, *, trader_id=None, approved_service=None):
     if database['users'].find_one({'mobile': payload.mobile}):
         raise HTTPException(status_code=409, detail='Mobile number already registered')
-    token = random_secret()
+    invites = database['auth_collector_invitations']
     now = now_utc()
-    database['auth_collector_invitations'].insert_one({
-        'invitation_id': str(uuid4()), 'token_hash': token_digest(token),
-        'mobile': payload.mobile, 'full_name': payload.full_name.strip(),
-        'invited_by_user_id': trader['user_id'], 'created_at': now,
-        'expires_at': now + INVITATION_EXPIRY,
-    })
-    return {'invitation_token': token, 'expires_in': 7 * 24 * 3600,
+    invites.update_many(
+        {'pending_mobile': payload.mobile, 'valid_until': {'$lte': now}},
+        {'$unset': {'pending_mobile': ''}},
+    )
+    if invites.find_one({
+        'mobile': payload.mobile, 'activated_at': {'$exists': False},
+        '$or': [{'valid_until': {'$gt': now}}, {'expires_at': {'$gt': now}}],
+    }):
+        raise HTTPException(status_code=409, detail='A pending invitation already exists')
+    token = random_secret()
+    invitation_id = str(uuid4())
+    invite = {
+        'invitation_id': invitation_id, 'token_hash': token_digest(token),
+        'mobile': payload.mobile, 'pending_mobile': payload.mobile,
+        'full_name': payload.full_name.strip(), 'role': role,
+        'initiated_by_user_id': actor['user_id'],
+        'created_at': now, 'valid_until': now + INVITATION_EXPIRY,
+    }
+    if trader_id is not None:
+        invite['invited_by_user_id'] = trader_id
+    if role == 'trader':
+        invite.update(business_name=payload.business_name.strip(),
+                      business_address=payload.business_address.strip(),
+                      approved_service=approved_service)
+    try:
+        invites.insert_one(invite)
+    except DuplicateKeyError as exc:
+        raise HTTPException(status_code=409, detail='A pending invitation already exists') from exc
+    response.headers['Cache-Control'] = 'no-store'
+    return {'invitation_id': invitation_id, 'invitation_token': token,
+            'expires_in': int(INVITATION_EXPIRY.total_seconds()),
+            'delivery_status': 'manual_delivery_required',
             'note': 'Deliver this one-time invitation through a trusted channel'}
 
 
-def _validate_invitation(database, mobile: str, token: str):
+def _account_admin(admin=Depends(require_roles('admin'))):
+    if not has_permissions(admin, 'accounts:manage'):
+        raise HTTPException(status_code=403, detail='Insufficient permissions')
+    return admin
+
+
+@router.post('/collector/invitations', status_code=201)
+def invite_collector(payload: InviteCollector, response: Response, database=Depends(get_auth_db),
+                     trader=Depends(require_roles('trader'))):
+    return _managed_invitation(database, payload, response, trader, 'collector',
+                               trader_id=trader['user_id'])
+
+
+@router.post('/admin/collector/invitations', status_code=201)
+def admin_invite_collector(payload: AdminCollectorInvitation, response: Response,
+                           database=Depends(get_auth_db), admin=Depends(_account_admin)):
+    trader = _eligible_trader(database, payload.trader_id)
+    return _managed_invitation(database, payload, response, admin, 'collector',
+                               trader_id=trader['user_id'])
+
+
+@router.post('/admin/trader/invitations', status_code=201)
+def admin_invite_trader(payload: AdminTraderInvitation, response: Response,
+                        database=Depends(get_auth_db), admin=Depends(_account_admin)):
+    from .platform import _service_fields
+
+    approved_service = _service_fields(database, payload)
+    return _managed_invitation(database, payload, response, admin, 'trader',
+                               approved_service=approved_service)
+
+
+def _validate_invitation(database, mobile, token, role):
+    now = now_utc()
     invite = database['auth_collector_invitations'].find_one({
         'mobile': mobile, 'token_hash': token_digest(token),
-        'expires_at': {'$gt': now_utc()},
+        'activated_at': {'$exists': False},
+        '$or': [{'valid_until': {'$gt': now}}, {'expires_at': {'$gt': now}}],
     })
-    if not invite:
+    if (
+        not invite or invite.get('role', 'collector') != role
+        or database['users'].find_one({'activation_invitation_id': invite['invitation_id']})
+    ):
         raise HTTPException(status_code=400, detail='Invalid or expired invitation')
+    if role == 'collector':
+        _eligible_trader(database, invite['invited_by_user_id'])
+    if database['users'].find_one({'mobile': mobile}):
+        raise HTTPException(status_code=409, detail='Mobile number already registered')
     return invite
+
+
+def _invitation_otp(payload, request, database, role):
+    sms.require_sms_provider()
+    _enforce_otp_rate_limits(
+        database, action='send', mobile=payload.mobile, client_ip=_client_ip(request),
+    )
+    invite = _validate_invitation(database, payload.mobile, payload.invitation_token, role)
+    _issue_otp(database, payload.mobile, f'{role}_activate', subject=invite['token_hash'])
+    return {'message': 'Verification code request accepted'}
+
+
+def _activate_invitation(payload, request, database, role):
+    _enforce_otp_rate_limits(
+        database, action='verify', mobile=payload.mobile, client_ip=_client_ip(request),
+    )
+    invite = _validate_invitation(database, payload.mobile, payload.invitation_token, role)
+    _consume_otp(database, payload.mobile, f'{role}_activate', payload.code,
+                 subject=invite['token_hash'])
+    now = now_utc()
+    extra = {
+        'status': 'active', 'phone_verified': True,
+        'activation_invitation_id': invite['invitation_id'],
+    }
+    if role == 'collector':
+        extra['invited_by_user_id'] = invite['invited_by_user_id']
+    else:
+        extra.update(business_name=invite['business_name'],
+                     business_address=invite['business_address'],
+                     approved_by_user_id=invite['initiated_by_user_id'], approved_at=now)
+        coverage = invite.get('approved_service')
+        if coverage and coverage.get('service_localities') and coverage.get('supported_materials'):
+            extra.update(service_localities=coverage['service_localities'],
+                         supported_materials=coverage['supported_materials'],
+                         service_profile_verified=True)
+    user = _create_pending_user(
+        database, mobile=payload.mobile, name=invite['full_name'],
+        password=payload.password, role=role, extra=extra,
+    )
+    database['auth_collector_invitations'].update_one(
+        {'invitation_id': invite['invitation_id']},
+        {'$set': {'activated_at': now, 'activated_user_id': user['user_id']},
+         '$unset': {'pending_mobile': '', 'expires_at': ''}},
+    )
+    return {'message': f'{role.title()} account activated'}
 
 
 @router.post('/collector/activate/request-otp', status_code=202)
 def collector_activation_otp(payload: InvitationOtpRequest, request: Request,
                              database=Depends(get_auth_db)):
-    sms.require_sms_provider()
-    _enforce_otp_rate_limits(
-        database, action='send', mobile=payload.mobile, client_ip=_client_ip(request),
-    )
-    _validate_invitation(database, payload.mobile, payload.invitation_token)
-    if database['users'].find_one({'mobile': payload.mobile}):
-        raise HTTPException(status_code=409, detail='Mobile number already registered')
-    _issue_otp(database, payload.mobile, 'collector_activate',
-               subject=token_digest(payload.invitation_token))
-    return {'message': 'Verification code request accepted'}
+    return _invitation_otp(payload, request, database, 'collector')
 
 
 @router.post('/collector/activate', status_code=201)
-def activate_collector(payload: CollectorActivation, request: Request,
-                        database=Depends(get_auth_db)):
-    _enforce_otp_rate_limits(
-        database, action='verify', mobile=payload.mobile, client_ip=_client_ip(request),
-    )
-    invitation = _validate_invitation(database, payload.mobile, payload.invitation_token)
-    _consume_otp(database, payload.mobile, 'collector_activate', payload.code,
-                 subject=token_digest(payload.invitation_token))
-    deleted_invitation = database['auth_collector_invitations'].find_one_and_delete({
-        'invitation_id': invitation['invitation_id'], 'token_hash': invitation['token_hash'],
-    })
-    if not deleted_invitation:
-        raise HTTPException(status_code=409, detail='Invitation already used')
-    try:
-        user = _create_pending_user(database, mobile=payload.mobile,
-                 name=invitation['full_name'], password=payload.password,
-                 role='collector', extra={'invited_by_user_id': invitation['invited_by_user_id']})
-    except HTTPException:
-        raise
-    database['users'].update_one({'user_id': user['user_id']}, {
-        '$set': {'phone_verified': True, 'status': 'active', 'updated_at': now_utc()},
-    })
-    return {'message': 'Collector account activated'}
+def activate_collector(payload: CollectorActivation, request: Request, database=Depends(get_auth_db)):
+    return _activate_invitation(payload, request, database, 'collector')
+
+
+@router.post('/trader/activate/request-otp', status_code=202)
+def trader_activation_otp(payload: InvitationOtpRequest, request: Request,
+                          database=Depends(get_auth_db)):
+    return _invitation_otp(payload, request, database, 'trader')
+
+
+@router.post('/trader/activate', status_code=201)
+def activate_trader(payload: CollectorActivation, request: Request, database=Depends(get_auth_db)):
+    return _activate_invitation(payload, request, database, 'trader')
 
 
 @router.post('/mobile/change/request', status_code=202)
@@ -932,7 +1040,7 @@ def confirm_mobile_change(payload: ChangeMobileConfirm, request: Request,
 
 @router.post('/admin/traders/{user_id}/approve')
 def approve_trader(user_id: str, database=Depends(get_auth_db),
-                   admin=Depends(require_roles('admin'))):
+                   admin=Depends(_account_admin)):
     result = database['users'].update_one({
         'user_id': user_id, 'role': 'trader', 'status': 'pending_approval',
         'phone_verified': True,
@@ -944,12 +1052,140 @@ def approve_trader(user_id: str, database=Depends(get_auth_db),
 
 
 @router.post('/admin/traders/{user_id}/reject')
-def reject_trader(user_id: str, database=Depends(get_auth_db),
-                  admin=Depends(require_roles('admin'))):
+def reject_trader(user_id: str, payload: TraderRejection | None = None, database=Depends(get_auth_db),
+                  admin=Depends(_account_admin)):
     result = database['users'].update_one({
         'user_id': user_id, 'role': 'trader', 'status': 'pending_approval',
     }, {'$set': {'status': 'rejected', 'reviewed_by_user_id': admin['user_id'],
+                'rejection_reason': payload.reason.strip() if payload else None,
                 'updated_at': now_utc()}})
     if not result.matched_count:
         raise HTTPException(status_code=409, detail='Trader not eligible for rejection')
     return {'message': 'Trader application rejected'}
+
+def _admin_page(collection, filters, fields, offset, limit):
+    projection = {field: 1 for field in fields}
+    projection['_id'] = 0
+    rows = list(collection.find(filters, projection).sort('_id', -1).skip(offset).limit(limit + 1))
+    return {'items': rows[:limit], 'has_more': len(rows) > limit}
+
+
+@router.get('/admin/overview')
+def admin_overview(database=Depends(get_auth_db), admin=Depends(_account_admin)):
+    users = database['users']
+    counts = {
+        'households': users.count_documents({'role': 'household'}),
+        'traders': users.count_documents({'role': 'trader', 'status': 'active', 'phone_verified': True}),
+        'collectors': users.count_documents({'role': 'collector', 'status': 'active', 'phone_verified': True}),
+        'applications': users.count_documents({'role': 'trader', 'status': 'pending_approval'}),
+        'transactions': database['collection_transactions'].count_documents({
+            'transaction_status': 'awaiting_household_confirmation',
+        }),
+    }
+    if has_permissions(admin, 'pickups:read_all'):
+        pending = {'status': 'pending', 'collection_transaction_id': {'$exists': False}}
+        counts['pickups'] = database['pickup_requests'].count_documents({
+            **pending, 'assigned_collector_id': None,
+        })
+        counts['assigned_pickups'] = database['pickup_requests'].count_documents({
+            **pending, 'assigned_collector_id': {'$type': 'string', '$ne': ''},
+        })
+    for state in ('confirmed', 'disputed'):
+        counts[state] = database['collection_transactions'].count_documents({
+            'transaction_status': state,
+        })
+    counts['recent_activity'] = list(
+        database['admin_audit_logs']
+        .find({}, {'_id': 0, 'action': 1, 'target_id': 1, 'created_at': 1})
+        .sort('created_at', -1).limit(8)
+    )
+    return counts
+
+
+@router.get('/admin/users')
+def admin_users(
+    role: Literal['household', 'collector', 'trader', 'admin'] | None = None,
+    status: Literal['pending_phone', 'pending_approval', 'active', 'suspended', 'rejected'] | None = None,
+    trader_id: str | None = Query(None, max_length=128),
+    search: str = Query('', max_length=100),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+    database=Depends(get_auth_db), admin=Depends(_account_admin),
+):
+    filters = {}
+    if role:
+        filters['role'] = role
+    if status:
+        filters['status'] = status
+    if trader_id:
+        filters.update(role='collector', invited_by_user_id=trader_id)
+    if search.strip():
+        pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+        filters['$or'] = [{'full_name': pattern}, {'mobile': pattern}]
+    page = _admin_page(database['users'], filters, (
+        'user_id', 'full_name', 'mobile', 'role', 'status', 'created_at', 'phone_verified',
+        'business_name', 'business_address', 'rejection_reason', 'invited_by_user_id',
+        'service_localities', 'supported_materials', 'service_profile_verified', 'activated_at',
+    ), offset, limit)
+    _add_team_names(database, page['items'])
+    return page
+
+
+def _add_team_names(database, items):
+    ids = list({row['invited_by_user_id'] for row in items if row.get('invited_by_user_id')})
+    if not ids:
+        return
+    traders = {
+        row['user_id']: row.get('full_name')
+        for row in database['users'].find(
+            {'user_id': {'$in': ids}, 'role': 'trader'},
+            {'_id': 0, 'user_id': 1, 'full_name': 1},
+        )
+    }
+    for item in items:
+        if item.get('invited_by_user_id') in traders:
+            item['trader_name'] = traders[item['invited_by_user_id']]
+
+
+@router.get('/admin/invitations')
+def admin_invitations(
+    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+    database=Depends(get_auth_db), admin=Depends(_account_admin),
+):
+    page = _admin_page(database['auth_collector_invitations'], {}, (
+        'invitation_id', 'full_name', 'mobile', 'role', 'created_at', 'valid_until',
+        'expires_at', 'activated_at', 'invited_by_user_id', 'initiated_by_user_id',
+    ), offset, limit)
+    _add_team_names(database, page['items'])
+    for item in page['items']:
+        item.setdefault('role', 'collector')
+        expiry = item.get('valid_until', item.get('expires_at'))
+        item['status'] = (
+            'activated' if item.get('activated_at') or database['users'].find_one({
+                'activation_invitation_id': item['invitation_id'],
+            }) else 'pending' if expiry and aware_utc(expiry) > now_utc() else 'expired'
+        )
+    return page
+
+
+@router.get('/admin/pickups')
+def admin_pickups(
+    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+    database=Depends(get_auth_db), admin=Depends(require_roles('admin')),
+):
+    if not has_permissions(admin, 'pickups:read_all'):
+        raise HTTPException(status_code=403, detail='Insufficient permissions')
+    return _admin_page(database['pickup_requests'], {}, (
+        'request_id', 'locality_id', 'materials', 'preferred_date', 'status',
+        'assigned_collector_id', 'assigned_by_user_id', 'assigned_at',
+    ), offset, limit)
+
+@router.get('/admin/capabilities')
+def admin_capabilities(admin=Depends(require_roles('admin'))):
+    return {
+        'accounts': has_permissions(admin, 'accounts:manage'),
+        'pickups': has_permissions(admin, 'pickups:read_all'),
+        'prices': has_permissions(admin, 'prices:manage'),
+        'clusters': has_permissions(admin, 'pickups:cluster'),
+        'reports': has_permissions(admin, 'transactions:read_all'),
+    }

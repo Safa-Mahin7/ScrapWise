@@ -1,3 +1,4 @@
+import '../features/trader/trader_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/constants/app_constants.dart';
@@ -14,8 +15,12 @@ import '../features/auth/screens/new_password_screen.dart';
 import '../features/auth/screens/collector_invitation_screen.dart';
 import '../features/auth/screens/trader_application_screen.dart';
 import '../features/auth/screens/trader_application_status_screen.dart';
-import '../features/auth/screens/role_dashboard_screen.dart';
+import '../features/collector/collector_dashboard.dart';
+import '../features/admin/admin_dashboard.dart';
+import '../features/admin/admin_api.dart';
 import '../features/household/screens/household_dashboard_screen.dart';
+import '../features/household/screens/household_section.dart';
+import '../features/household/services/household_api_service.dart';
 import '../features/auth/services/auth_service.dart';
 import '../features/auth/services/google_identity_provider.dart';
 import '../features/auth/services/session_controller.dart';
@@ -28,6 +33,8 @@ GoRouter createAppRouter({
   SessionController? sessionController,
   AuthService? authService,
   GoogleIdentityProvider? googleIdentityProvider,
+  HouseholdApiService? householdApiService,
+  AdminApi? adminApi,
 }) {
   final session = sessionController ?? SessionController.instance;
   return GoRouter(
@@ -36,6 +43,7 @@ GoRouter createAppRouter({
     refreshListenable: session,
     redirect: (context, state) {
       final path = state.uri.path;
+      final householdSection = HouseholdSection.atPath(path);
       final isDashboard = path.startsWith('/dashboard/');
       final isMobileChangeOtp =
           state.pathParameters['purpose'] == 'phone-change';
@@ -47,10 +55,20 @@ GoRouter createAppRouter({
       if (protected) {
         if (session.status == SessionStatus.unknown ||
             session.status == SessionStatus.unavailable) {
-          return AppConstants.routeSplash;
+          return householdSection == null ||
+                  householdSection == HouseholdSection.home
+              ? AppConstants.routeSplash
+              : Uri(
+                  path: AppConstants.routeSplash,
+                  queryParameters: {'household': householdSection.path},
+                ).toString();
         }
         if (!session.isAuthenticated) return AppConstants.routeLogin;
-        if (isDashboard && path != session.dashboardPath) {
+        if (isDashboard &&
+            path != session.dashboardPath &&
+            !(householdSection != null &&
+                session.dashboardPath ==
+                    AppConstants.routeHouseholdDashboard)) {
           return session.dashboardPath;
         }
       }
@@ -60,6 +78,13 @@ GoRouter createAppRouter({
               path == AppConstants.routeLanding ||
               path == AppConstants.routeLogin ||
               path == AppConstants.routeRegister)) {
+        if (path == AppConstants.routeSplash &&
+            session.dashboardPath == AppConstants.routeHouseholdDashboard) {
+          final destination = state.uri.queryParameters['household'];
+          final section =
+              destination == null ? null : HouseholdSection.atPath(destination);
+          if (section != null) return section.path;
+        }
         return session.dashboardPath;
       }
       return null;
@@ -70,7 +95,10 @@ GoRouter createAppRouter({
         name: 'splash',
         pageBuilder: (context, state) => _buildPage(
           state: state,
-          child: const SplashScreen(),
+          child: SplashScreen(
+            sessionController: session,
+            householdDestination: state.uri.queryParameters['household'],
+          ),
         ),
       ),
       GoRoute(
@@ -181,6 +209,14 @@ GoRouter createAppRouter({
         ),
       ),
       GoRoute(
+        path: AppConstants.routeTraderInvitation,
+        name: 'trader-invitation',
+        pageBuilder: (context, state) => _buildPage(
+          state: state,
+          child: const CollectorInvitationScreen(trader: true),
+        ),
+      ),
+      GoRoute(
         path: AppConstants.routeTraderApplication,
         name: 'trader-application',
         pageBuilder: (context, state) => _buildPage(
@@ -196,26 +232,36 @@ GoRouter createAppRouter({
           child: const TraderApplicationStatusScreen(),
         ),
       ),
-      GoRoute(
-        path: AppConstants.routeHouseholdDashboard,
-        name: 'household-dashboard',
-        builder: (context, state) => const HouseholdDashboardScreen(),
-      ),
+      for (final section in HouseholdSection.values)
+        GoRoute(
+          path: section.path,
+          name: section == HouseholdSection.home
+              ? 'household-dashboard'
+              : 'household-${section.segment}',
+          pageBuilder: (context, state) => NoTransitionPage<void>(
+            key: const ValueKey('household-dashboard'),
+            child: HouseholdDashboardScreen(
+              sessionController: session,
+              apiService: householdApiService,
+              section: section,
+            ),
+          ),
+        ),
       GoRoute(
         path: AppConstants.routeCollectorDashboard,
         name: 'collector-dashboard',
-        builder: (context, state) =>
-            const RoleDashboardScreen(role: 'collector'),
+        builder: (context, state) => CollectorDashboard(session: session),
       ),
       GoRoute(
         path: AppConstants.routeTraderDashboard,
         name: 'trader-dashboard',
-        builder: (context, state) => const RoleDashboardScreen(role: 'trader'),
+        builder: (context, state) => TraderDashboard(session: session),
       ),
       GoRoute(
         path: AppConstants.routeAdminDashboard,
         name: 'admin-dashboard',
-        builder: (context, state) => const RoleDashboardScreen(role: 'admin'),
+        builder: (context, state) =>
+            AdminDashboard(session: session, api: adminApi),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

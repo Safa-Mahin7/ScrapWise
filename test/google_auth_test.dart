@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +15,13 @@ import 'package:scrapwise/features/auth/services/session_controller.dart';
 import 'package:scrapwise/l10n/app_localizations.dart';
 
 class FakeGoogleIdentityProvider implements GoogleIdentityProvider {
-  FakeGoogleIdentityProvider({this.idToken = 'mocked-google-id-token'});
+  FakeGoogleIdentityProvider({
+    this.idToken = 'mocked-google-id-token',
+    this.authError,
+  });
 
   final String? idToken;
+  final Object? authError;
   final StreamController<String> _tokens = StreamController<String>.broadcast();
   final StreamController<Object> _errors = StreamController<Object>.broadcast();
 
@@ -24,7 +29,10 @@ class FakeGoogleIdentityProvider implements GoogleIdentityProvider {
   Future<void> initialize() async {}
 
   @override
-  Future<String?> authenticate() async => idToken;
+  Future<String?> authenticate() async {
+    if (authError != null) throw authError!;
+    return idToken;
+  }
 
   @override
   Stream<String> get idTokens => _tokens.stream;
@@ -259,4 +267,77 @@ void main() {
       AppConstants.routeTraderDashboard,
     );
   });
+
+  testWidgets('Google login shows configuration error when client ID missing',
+      (tester) async {
+    final service = FakeAuthService();
+    final provider = FakeGoogleIdentityProvider(
+      authError: const GoogleIdentityConfigurationException(),
+    );
+    final session = SessionController(authService: service);
+    final router = createAppRouter(
+      initialLocation: AppConstants.routeLogin,
+      sessionController: session,
+      googleIdentityProvider: provider,
+    );
+    addTearDown(session.dispose);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_wrapRouter(router));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Google sign-in is not configured for this app. Contact support.'),
+      findsOneWidget,
+    );
+    expect(session.isAuthenticated, isFalse);
+  });
+
+  testWidgets('Google login shows unlinked account message on 404',
+      (tester) async {
+    final service = _FailingGoogleAuthService(statusCode: 404);
+    final provider = FakeGoogleIdentityProvider();
+    final session = SessionController(authService: service);
+    final router = createAppRouter(
+      initialLocation: AppConstants.routeLogin,
+      sessionController: session,
+      googleIdentityProvider: provider,
+    );
+    addTearDown(session.dispose);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_wrapRouter(router));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'This Google account is not linked to ScrapWise. Sign up or link '
+        'it to an existing account.',
+      ),
+      findsOneWidget,
+    );
+    expect(session.isAuthenticated, isFalse);
+  });
+}
+
+class _FailingGoogleAuthService extends FakeAuthService {
+  _FailingGoogleAuthService({required this.statusCode});
+
+  final int statusCode;
+
+  @override
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String idToken,
+  }) async {
+    throw DioException(
+      requestOptions: RequestOptions(path: '/api/auth/google/login'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/api/auth/google/login'),
+        statusCode: statusCode,
+      ),
+      type: DioExceptionType.badResponse,
+    );
+  }
 }

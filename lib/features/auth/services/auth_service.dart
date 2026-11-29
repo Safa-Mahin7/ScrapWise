@@ -163,6 +163,8 @@ class AuthService {
           '/api/auth/password/reset',
           '/api/auth/collector/activate/request-otp',
           '/api/auth/collector/activate',
+          '/api/auth/trader/activate/request-otp',
+          '/api/auth/trader/activate',
         }.contains(uri.path);
   }
 

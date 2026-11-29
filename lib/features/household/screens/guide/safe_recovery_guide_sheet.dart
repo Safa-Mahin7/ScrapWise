@@ -1,3 +1,4 @@
+import '../../household_strings.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -67,7 +68,7 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
       icon: Icons.recycling_rounded,
       items: [
         'Informal burning of plastic casings or acid-washing of PCBs emits toxic dioxins and heavy metal runoff.',
-        'Hand over recyclable scrap to authorized ScrapWise collectors who channel materials directly to verified recycling hubs.',
+        'Take electronics and batteries to an authorized e-waste collection centre or a manufacturer take-back programme.',
         'Household scrap collection reduces municipal landfill load and saves raw mining energy.',
       ],
     ),
@@ -75,6 +76,15 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = householdStrings(context);
+    final topics = [
+      ...sections,
+      GuideSection(
+        title: strings.hhDataPrep,
+        icon: Icons.phonelink_erase_outlined,
+        items: [strings.hhBackup, strings.hhErase],
+      ),
+    ];
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -91,17 +101,19 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
                   const CircleAvatar(
                     radius: 20,
                     backgroundColor: AppColors.surfaceVariant,
-                    child: Icon(Icons.eco_rounded, color: AppColors.primary, size: 22),
+                    child: Icon(Icons.eco_rounded,
+                        color: AppColors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Safe Recovery Guide', style: AppTextStyles.titleLarge),
+                        Text(strings.hhGuide, style: AppTextStyles.titleLarge),
                         Text(
                           'Best practices for responsible household recycling',
-                          style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark),
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.primaryDark),
                         ),
                       ],
                     ),
@@ -112,10 +124,10 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: sections.length,
+                  itemCount: topics.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 14),
                   itemBuilder: (context, index) {
-                    final section = sections[index];
+                    final section = topics[index];
                     return Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -128,7 +140,8 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Icon(section.icon, color: AppColors.primary, size: 22),
+                              Icon(section.icon,
+                                  color: AppColors.primary, size: 22),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -147,9 +160,12 @@ class SafeRecoveryGuideSheet extends StatelessWidget {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('• ', style: TextStyle(color: AppColors.primary)),
+                                  const Text('• ',
+                                      style:
+                                          TextStyle(color: AppColors.primary)),
                                   Expanded(
-                                    child: Text(tip, style: AppTextStyles.bodyMedium),
+                                    child: Text(tip,
+                                        style: AppTextStyles.bodyMedium),
                                   ),
                                 ],
                               ),

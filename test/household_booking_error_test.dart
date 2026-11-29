@@ -1,3 +1,4 @@
+import 'package:flutter_map/flutter_map.dart';
 // test/household_booking_error_test.dart
 //
 // Tests for ScrapWise Phase 3B — Pickup booking error handling.
@@ -198,13 +199,13 @@ void main() {
       // The message must not contain raw technical Dio text.
       final ex = thrown as ServiceUnavailableException;
       expect(ex.message, isNot(contains('DioException')),
-          reason: 'User-facing message must not expose DioException class name');
+          reason:
+              'User-facing message must not expose DioException class name');
       expect(ex.message, isNot(contains('Failed host lookup')),
           reason: 'User-facing message must not expose low-level network text');
     });
 
-    test(
-        'HTTP 401 → ServiceUnavailableException with session-expired message',
+    test('HTTP 401 → ServiceUnavailableException with session-expired message',
         () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000'));
       dio.interceptors.add(
@@ -259,6 +260,7 @@ void main() {
             home: Scaffold(
               body: BookPickupSheet(
                 sessionController: session,
+                initialLocality: 'cowl_bazar',
                 apiService: apiService ?? _Unavailable404ApiService(),
               ),
             ),
@@ -276,35 +278,19 @@ void main() {
       await tester.pumpWidget(buildSheet());
       await tester.pumpAndSettle();
 
-      // ── Step 0: Materials ────────────────────────────────────────────────
-      // Select "Newspaper" to satisfy the minimum-one-material validation.
-      await tester.tap(find.text('Newspaper'));
-      await tester.pump();
-
-      // Advance to step 1.
-      await tester.tap(find.text('Next Step'));
-      await tester.pumpAndSettle();
-
-      // ── Step 1: Location ─────────────────────────────────────────────────
       expect(find.text('Locality & Pickup Location'), findsOneWidget);
-
-      // Enter a pickup address.
       await tester.enterText(
-        find.byType(TextFormField).first,
-        '42 Test Street, Ballari',
-      );
-      await tester.pump();
-
-      // Confirm GPS location via the "Confirm Accurate Location" button.
-      await tester.tap(find.text('Confirm Accurate Location'));
-      await tester.pump();
-
-      // Advance to step 2 (Schedule & Review).
+          find.byType(TextFormField).first, '42 Test Street, Ballari');
+      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
-
-      // ── Step 2: Schedule & Review ─────────────────────────────────────────
+      await tester.tap(find.text('Newspaper'));
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
       expect(find.text('Schedule & Slot'), findsOneWidget);
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
       expect(find.text('Review Booking Summary'), findsOneWidget);
 
       // Tap "Confirm & Submit" to trigger the API call.
@@ -318,7 +304,8 @@ void main() {
       expect(
         find.text(_exact404Message),
         findsOneWidget,
-        reason: 'The exact 404 error message must be visible in the error banner',
+        reason:
+            'The exact 404 error message must be visible in the error banner',
       );
 
       // 2. No success view rendered — it contains "Pickup Request Submitted!"
@@ -347,8 +334,7 @@ void main() {
       expect(find.text('Confirm & Submit'), findsOneWidget);
     });
 
-    testWidgets(
-        'selected material is preserved after a 404 submission error',
+    testWidgets('selected material is preserved after a 404 submission error',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1;
@@ -358,26 +344,19 @@ void main() {
       await tester.pumpWidget(buildSheet());
       await tester.pumpAndSettle();
 
-      // ── Step 0 ───────────────────────────────────────────────────────────
-      expect(find.text('Select materials available for collection'), findsOneWidget);
-      await tester.tap(find.text('Newspaper'));
-      await tester.pump();
-      await tester.tap(find.text('Next Step'));
-      await tester.pumpAndSettle();
-
-      // ── Step 1 ───────────────────────────────────────────────────────────
       expect(find.text('Locality & Pickup Location'), findsOneWidget);
       await tester.enterText(
-        find.byType(TextFormField).first,
-        '7 Heritage Lane',
-      );
-      await tester.pump();
-      await tester.tap(find.text('Confirm Accurate Location'));
-      await tester.pump();
+          find.byType(TextFormField).first, '7 Heritage Lane');
+      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
-
-      // ── Step 2: submit and get 404 ────────────────────────────────────────
+      await tester.tap(find.text('Newspaper'));
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule & Slot'), findsOneWidget);
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
       expect(find.text('Review Booking Summary'), findsOneWidget);
       await tester.tap(find.text('Confirm & Submit'));
       await tester.pump();
@@ -392,7 +371,7 @@ void main() {
       );
       expect(find.text('Cowl Bazar'), findsOneWidget);
       expect(find.text('7 Heritage Lane'), findsOneWidget);
-      expect(find.textContaining('(morning)'), findsOneWidget);
+      expect(find.textContaining('(Morning)'), findsOneWidget);
 
       // Error banner still present — form data survived the error.
       expect(find.text(_exact404Message), findsOneWidget);
@@ -412,6 +391,12 @@ void main() {
       successDio.interceptors.add(InterceptorsWrapper(
         onRequest: (options, handler) {
           if (options.path == '/api/pickups') {
+            final payload = options.data as Map<String, dynamic>;
+            expect(payload['notes'], '1 Success Road');
+            expect(payload['latitude'], closeTo(15.145, 0.001));
+            expect(payload['longitude'], closeTo(76.922, 0.001));
+            expect(
+                payload.keys.where((key) => key.contains('weight')), isEmpty);
             handler.resolve(Response(
               requestOptions: options,
               statusCode: 201,
@@ -443,23 +428,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Step 0
-      expect(find.text('Select materials available for collection'), findsOneWidget);
-      await tester.tap(find.text('Newspaper'));
-      await tester.pump();
-      await tester.tap(find.text('Next Step'));
-      await tester.pumpAndSettle();
-
-      // Step 1
       expect(find.text('Locality & Pickup Location'), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField).first, '1 Success Road');
-      await tester.pump();
-      await tester.tap(find.text('Confirm Accurate Location'));
-      await tester.pump();
+      await tester.enterText(
+          find.byType(TextFormField).first, '1 Success Road');
+      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
-
-      // Step 2 — submit
+      await tester.tap(find.text('Newspaper'));
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule & Slot'), findsOneWidget);
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
       expect(find.text('Review Booking Summary'), findsOneWidget);
       await tester.tap(find.text('Confirm & Submit'));
       await tester.pump();

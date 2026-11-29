@@ -1,4 +1,8 @@
+import '../../household_strings.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../models/ewaste_model.dart';
@@ -24,7 +28,8 @@ class _EWasteTabState extends State<EWasteTab> {
   final TextEditingController _issuesController = TextEditingController();
   int? _ageYears = 3;
 
-  bool _imageSelected = false;
+  Uint8List? _imageBytes;
+  bool get _imageSelected => _imageBytes != null;
   String? _selectedImageName;
 
   @override
@@ -35,11 +40,23 @@ class _EWasteTabState extends State<EWasteTab> {
     super.dispose();
   }
 
-  void _simulateImagePick() {
-    setState(() {
-      _imageSelected = true;
-      _selectedImageName = 'device_photo_sample.jpg';
-    });
+  Future<void> _pickImage() async {
+    try {
+      final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _imageBytes = bytes;
+        _selectedImageName = image.name;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(householdStrings(context).hhImageError)),
+        );
+      }
+    }
   }
 
   @override
@@ -52,14 +69,16 @@ class _EWasteTabState extends State<EWasteTab> {
             CircleAvatar(
               radius: 20,
               backgroundColor: AppColors.surfaceVariant,
-              child: Icon(Icons.memory_rounded, color: AppColors.primary, size: 22),
+              child: Icon(Icons.memory_rounded,
+                  color: AppColors.primary, size: 22),
             ),
             SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('E-Waste Intelligence', style: AppTextStyles.headlineMedium),
+                  Text('E-Waste Intelligence',
+                      style: AppTextStyles.headlineMedium),
                   SizedBox(height: 2),
                   Text(
                     'Assess discarded electronics with AI assistance',
@@ -78,12 +97,14 @@ class _EWasteTabState extends State<EWasteTab> {
           decoration: BoxDecoration(
             color: AppColors.secondary.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.secondaryDark.withValues(alpha: 0.3)),
+            border: Border.all(
+                color: AppColors.secondaryDark.withValues(alpha: 0.3)),
           ),
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.construction_rounded, color: AppColors.secondaryDark, size: 22),
+              Icon(Icons.construction_rounded,
+                  color: AppColors.secondaryDark, size: 22),
               SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -115,7 +136,7 @@ class _EWasteTabState extends State<EWasteTab> {
         const Text('Device Photograph', style: AppTextStyles.titleMedium),
         const SizedBox(height: 8),
         InkWell(
-          onTap: _simulateImagePick,
+          onTap: _pickImage,
           borderRadius: BorderRadius.circular(16),
           child: Container(
             height: 170,
@@ -127,32 +148,24 @@ class _EWasteTabState extends State<EWasteTab> {
                 width: _imageSelected ? 2 : 1,
               ),
             ),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    _imageSelected ? Icons.check_circle_outline_rounded : Icons.camera_alt_outlined,
-                    size: 44,
-                    color: _imageSelected ? AppColors.primary : AppColors.grey600,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _imageSelected
-                        ? 'Image Attached: $_selectedImageName'
-                        : 'Tap to select or capture device image',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: _imageSelected ? AppColors.primaryDark : AppColors.textPrimary,
+            child: _imageBytes != null
+                ? Image.memory(_imageBytes!,
+                    semanticLabel: _selectedImageName,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.broken_image_outlined))
+                : Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.add_photo_alternate_outlined,
+                            size: 36, color: AppColors.primary),
+                        const SizedBox(height: 10),
+                        Text(householdStrings(context).hhChoosePhoto,
+                            style: AppTextStyles.titleMedium),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Clear photos of the front and back ensure accurate classification.',
-                    style: AppTextStyles.caption,
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
 
@@ -187,7 +200,8 @@ class _EWasteTabState extends State<EWasteTab> {
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _ageYears,
-          decoration: const InputDecoration(labelText: 'Approximate Age (Years)'),
+          decoration:
+              const InputDecoration(labelText: 'Approximate Age (Years)'),
           items: [1, 2, 3, 4, 5, 7, 10].map((years) {
             return DropdownMenuItem(
               value: years,
@@ -210,7 +224,8 @@ class _EWasteTabState extends State<EWasteTab> {
 
         // Assessment Submission Button (Disabled / Honest State)
         FilledButton.icon(
-          onPressed: null, // Disabled until backend assessment endpoint is deployed
+          onPressed:
+              null, // Disabled until backend assessment endpoint is deployed
           icon: const Icon(Icons.psychology_outlined),
           label: const Text('Submit for AI Assessment (Endpoint Pending)'),
         ),
@@ -218,29 +233,34 @@ class _EWasteTabState extends State<EWasteTab> {
         const SizedBox(height: 28),
 
         // Recommendation Tiers Explanation
-        const Text('Assessment Action Categories', style: AppTextStyles.titleLarge),
+        const Text('Assessment Action Categories',
+            style: AppTextStyles.titleLarge),
         const SizedBox(height: 12),
         _buildActionTierCard(
           action: RecommendedAction.repair,
-          description: 'Device exhibits minor or modular issues suitable for local repair or battery replacement.',
+          description:
+              'Device exhibits minor or modular issues suitable for local repair or battery replacement.',
           color: AppColors.primary,
         ),
         const SizedBox(height: 8),
         _buildActionTierCard(
           action: RecommendedAction.resale,
-          description: 'Fully functioning or refurbished equipment suitable for donation or second-hand marketplace.',
+          description:
+              'Fully functioning or refurbished equipment suitable for donation or second-hand marketplace.',
           color: Colors.blue.shade700,
         ),
         const SizedBox(height: 8),
         _buildActionTierCard(
           action: RecommendedAction.recycle,
-          description: 'Non-repairable or severely damaged items routed to authorized e-waste recovery centers.',
+          description:
+              'Non-repairable or severely damaged items routed to authorized e-waste recovery centers.',
           color: AppColors.secondaryDark,
         ),
         const SizedBox(height: 8),
         _buildActionTierCard(
           action: RecommendedAction.manualInspection,
-          description: 'Complex or unclassified electronics requiring physical inspection by an authorized specialist.',
+          description:
+              'Complex or unclassified electronics requiring physical inspection by an authorized specialist.',
           color: Colors.purple.shade700,
         ),
 

@@ -1,174 +1,287 @@
+import 'package:intl/intl.dart';
+import '../../household_strings.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../models/pickup_booking_model.dart';
+import '../../services/household_api_service.dart';
 
-/// My Pickups Tab displaying active, pending, and historical requests.
-/// Respects strict security rule: Personal pickup data must come from an
-/// authenticated server-authorized household endpoint, not client-filtered global queries.
+String pickupStatus(BuildContext context, PickupBookingResponse pickup) {
+  if (pickup.status == 'pending' && pickup.assignedCollectorId != null) {
+    return householdStrings(context).hhAssigned;
+  }
+  return recordStatus(context, pickup.status);
+}
+
+String recordStatus(BuildContext context, Object? status) {
+  final strings = householdStrings(context);
+  return switch (status) {
+    'pending' => strings.hhPending,
+    'assigned' => strings.hhAssigned,
+    'accepted' => strings.hhAccepted,
+    'awaiting_household_confirmation' => strings.hhAwaiting,
+    'confirmed' || 'completed' => strings.hhCompleted,
+    'cancelled' => strings.hhCancelled,
+    'disputed' => strings.hhDisputed,
+    String value => value,
+    _ => '',
+  };
+}
+
 class MyPickupsTab extends StatelessWidget {
   const MyPickupsTab({
     super.key,
+    required this.pickups,
+    required this.transactions,
     required this.onRequestPickup,
+    required this.onOpen,
+    required this.onRefresh,
+    required this.apiService,
+    this.preview = false,
   });
 
+  final Future<List<PickupBookingResponse>> pickups;
+  final Future<List<Map<String, dynamic>>> transactions;
   final VoidCallback onRequestPickup;
+  final ValueChanged<PickupBookingResponse> onOpen;
+  final VoidCallback onRefresh;
+  final bool preview;
+  final HouseholdApiService apiService;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Column(
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+              preview
+                  ? householdStrings(context).hhRecent
+                  : householdStrings(context).hhPickups,
+              style: Theme.of(context).textTheme.headlineSmall),
+          trailing: IconButton(
+            tooltip: householdStrings(context).hhRefresh,
+            onPressed: onRefresh,
+            icon: const Icon(Icons.refresh),
+          ),
+        ),
+        FutureBuilder(
+          future: pickups,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const LinearProgressIndicator();
+            }
+            final records = snapshot.data;
+            if (records == null) {
+              return ListTile(
+                  title: Text(householdStrings(context).hhPickupError));
+            }
+            if (records.isEmpty) {
+              return ListTile(
+                title: Text(householdStrings(context).hhNoPickups),
+                subtitle: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: onRequestPickup,
+                    child: Text(householdStrings(context).hhSchedule),
+                  ),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (final pickup in preview ? records.take(4) : records)
+                  ListTile(
+                    leading: const Icon(Icons.inventory_2_outlined),
+                    title: Text(pickup.materials
+                        .map((value) => value.replaceAll('_', ' '))
+                        .join(', ')),
+                    subtitle: Text(MaterialLocalizations.of(context)
+                        .formatMediumDate(pickup.preferredDate)),
+                    trailing: Text(pickupStatus(context, pickup)),
+                    onTap: () => onOpen(pickup),
+                  ),
+              ],
+            );
+          },
+        ),
+        FutureBuilder(
+          future: transactions,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const LinearProgressIndicator();
+            }
+            final records = snapshot.data;
+            if (records == null) {
+              return ListTile(
+                  title: Text(householdStrings(context).hhTransactionError));
+            }
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('My Pickups', style: AppTextStyles.headlineMedium),
-                SizedBox(height: 4),
-                Text(
-                  'Your collection requests and history.',
-                  style: AppTextStyles.bodyMedium,
-                ),
+                if (records.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 4),
+                    child: Text(householdStrings(context).hhTransactions,
+                        style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                if (!preview && records.isNotEmpty)
+                  _ConfirmedTotals(records: records),
+                for (final record in preview ? records.take(4) : records)
+                  ListTile(
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: Text(
+                        recordStatus(context, record['transaction_status'])),
+                    trailing: Text('₹${record['total_amount']}'),
+                    onTap: () => showTransaction(context, record),
+                  ),
               ],
-            ),
-            IconButton(
-              tooltip: 'New Pickup',
-              onPressed: onRequestPickup,
-              icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
-            ),
-          ],
-        ),
-        const SizedBox(height: 36),
-
-        // Truthful State Representation
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.grey100),
-          ),
-          child: Column(
-            children: [
-              const Icon(
-                Icons.inventory_2_outlined,
-                color: AppColors.primary,
-                size: 56,
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'Personal pickup history is not connected yet',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'When account-specific pickup history becomes available, '
-                'your requests and collection statuses will appear here.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium,
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.security_outlined, color: AppColors.primary, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Security Notice: Personal pickup history requires server-side identity verification. '
-                        'ScrapWise does not expose or filter global collection records on the client.',
-                        style: AppTextStyles.caption,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onRequestPickup,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Book a New Pickup'),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // What happens after booking guide
-        const Text('What happens next?', style: AppTextStyles.titleMedium),
-        const SizedBox(height: 10),
-        _buildTimelineStep(
-          step: '1',
-          title: 'Request Placed',
-          subtitle: 'Your requested materials and location are registered.',
-        ),
-        _buildTimelineStep(
-          step: '2',
-          title: 'Collector Assigned',
-          subtitle: 'Nearby authorized collectors in your locality are clustered.',
-        ),
-        _buildTimelineStep(
-          step: '3',
-          title: 'Weighing & Payment',
-          subtitle: 'Physical weighing at your doorstep, followed by instant confirmation.',
-          isLast: true,
+            );
+          },
         ),
       ],
     );
   }
 
-  Widget _buildTimelineStep({
-    required String step,
-    required String title,
-    required String subtitle,
-    bool isLast = false,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          children: [
-            CircleAvatar(
-              radius: 12,
-              backgroundColor: AppColors.surfaceVariant,
-              child: Text(
-                step,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            if (!isLast)
-              Container(
-                width: 2,
-                height: 32,
-                color: AppColors.grey300,
-              ),
-          ],
-        ),
-        const SizedBox(width: 12),
-        Expanded(
+  Future<void> showTransaction(
+      BuildContext context, Map<String, dynamic> record) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _TransactionDialog(record: record, apiService: apiService),
+    );
+    if (changed == true && context.mounted) onRefresh();
+  }
+}
+
+class _ConfirmedTotals extends StatelessWidget {
+  const _ConfirmedTotals({required this.records});
+  final List<Map<String, dynamic>> records;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = householdStrings(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final number = NumberFormat.decimalPattern(locale)
+      ..maximumFractionDigits = 2;
+    final money =
+        NumberFormat.currency(locale: locale, symbol: '₹', decimalDigits: 2);
+    final confirmed =
+        records.where((record) => record['transaction_status'] == 'confirmed');
+    if (confirmed.isEmpty) return const SizedBox.shrink();
+    final value = _sum(confirmed.map((record) => record['total_amount']));
+    final weight = _sum(confirmed.expand<Object?>((record) {
+      final materials = record['materials'];
+      if (materials is! List || materials.isEmpty) return [null];
+      return materials
+          .map((line) => line is Map ? line['actual_weight_kg'] : null);
+    }));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 6,
+        children: [
+          Text(
+              '${strings.hhHomeCollections}: ${number.format(confirmed.length)}'),
+          if (weight != null)
+            Text('${strings.hhHomeWeight}: ${number.format(weight)} kg'),
+          if (value != null)
+            Text('${strings.hhHomeValue}: ${money.format(value)}'),
+        ],
+      ),
+    );
+  }
+
+  static num? _sum(Iterable<Object?> amounts) {
+    num total = 0;
+    for (final amount in amounts) {
+      if (amount is! num || !amount.isFinite || amount < 0) return null;
+      total += amount;
+    }
+    return total;
+  }
+}
+
+class _TransactionDialog extends StatefulWidget {
+  const _TransactionDialog({required this.record, required this.apiService});
+  final HouseholdApiService apiService;
+  final Map<String, dynamic> record;
+
+  @override
+  State<_TransactionDialog> createState() => _TransactionDialogState();
+}
+
+class _TransactionDialogState extends State<_TransactionDialog> {
+  bool _busy = false;
+  bool _failed = false;
+
+  Future<void> _decide(bool confirm) async {
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      await widget.apiService.decideTransaction(
+        transactionId: widget.record['transaction_id'] as String,
+        householdId: widget.record['household_id'] as String,
+        confirm: confirm,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final record = widget.record;
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(recordStatus(context, record['transaction_status'])),
+        content: SingleChildScrollView(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTextStyles.titleMedium),
-              const SizedBox(height: 2),
-              Text(subtitle, style: AppTextStyles.bodySmall),
-              const SizedBox(height: 12),
+              for (final line in (record['materials'] as List<dynamic>? ?? []))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    '${line['material_type']}\n'
+                    '${line['actual_weight_kg']} kg × ₹${line['agreed_rate_per_kg']}/kg = '
+                    '₹${((line['actual_weight_kg'] as num) * (line['agreed_rate_per_kg'] as num)).toStringAsFixed(2)}',
+                  ),
+                ),
+              Text(
+                  householdStrings(context)
+                      .hhDecisionTotal('₹${record['total_amount']}'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              if (_busy) const LinearProgressIndicator(),
+              if (_failed) Text(householdStrings(context).hhDecisionError),
             ],
           ),
         ),
-      ],
+        actions: [
+          TextButton(
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel)),
+          if (record['transaction_status'] ==
+              'awaiting_household_confirmation') ...[
+            OutlinedButton(
+                onPressed: _busy ? null : () => _decide(false),
+                child: Text(householdStrings(context).hhDispute)),
+            FilledButton(
+                onPressed: _busy ? null : () => _decide(true),
+                child: Text(householdStrings(context).hhConfirm)),
+          ],
+        ],
+      ),
     );
   }
 }

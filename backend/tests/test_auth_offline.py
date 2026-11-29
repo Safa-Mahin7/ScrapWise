@@ -5,6 +5,11 @@ Run from repository root: python -m pytest backend/tests/test_auth_offline.py -q
 from copy import deepcopy
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
 from threading import Barrier, BoundedSemaphore, Event, RLock
 from types import SimpleNamespace
 from uuid import uuid4
@@ -14,13 +19,26 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
-from backend.app.auth import security, sms
+from backend.app import database
+from backend.app.auth import local_otp, security, sms
 from backend.app.auth.dependencies import get_auth_db
 from backend.app.auth.security import hash_password, now_utc, random_secret, token_digest
 import backend.app.routers.auth as auth_module
 from backend.app.routers.auth import (
     OTP_RATE_LIMITS, _enforce_otp_rate_limits, initialize_auth_indexes, router,
 )
+
+
+class FakeCursor(list):
+    def sort(self, key, direction):
+        return FakeCursor(sorted(self, key=lambda row: row[key], reverse=direction < 0))
+
+    def skip(self, offset):
+        return FakeCursor(self[offset:])
+
+    def limit(self, limit):
+        return [{key: value for key, value in row.items() if key != "_id"}
+                for row in self[:limit]]
 
 
 class FakeCollection:
@@ -44,6 +62,8 @@ class FakeCollection:
                         matches = (key in document) is bound
                     elif current is None:
                         matches = False
+                    elif op == '$in':
+                        matches = current in bound
                     elif op == '$gt':
                         matches = current > bound
                     elif op == '$lt':
@@ -54,6 +74,9 @@ class FakeCollection:
                         raise AssertionError(f'Unsupported fake query operator: {op}')
                     if not matches:
                         return False
+            elif hasattr(expected, 'search'):
+                if not isinstance(current, str) or not expected.search(current):
+                    return False
             elif isinstance(current, list):
                 if expected not in current:
                     return False
@@ -63,6 +86,16 @@ class FakeCollection:
 
     def find_one(self, query):
         return next((deepcopy(x) for x in self.items if self._match(x, query)), None)
+
+    def count_documents(self, filters):
+        return sum(self._match(row, filters) for row in self.items)
+
+    def find(self, filters, projection):
+        # Preserve the sort key internally until the cursor has been sliced.
+        return FakeCursor({
+            **{key: deepcopy(value) for key, value in row.items() if projection.get(key)},
+            '_id': row['_id'],
+        } for row in self.items if self._match(row, filters))
 
     def insert_one(self, doc):
         from pymongo.errors import DuplicateKeyError
@@ -107,6 +140,8 @@ class FakeCollection:
                 item[key] = value
         for key, value in update.get('$set', {}).items():
             item[key] = value
+        for key in update.get('$unset', {}):
+            item.pop(key, None)
         for key, value in update.get('$inc', {}).items():
             item[key] = item.get(key, 0) + value
         for key, value in update.get('$push', {}).items():
@@ -180,19 +215,47 @@ db = FakeDB()
 
 
 @pytest.fixture
-def environment(monkeypatch):
+def auth_client(monkeypatch):
     global db
     db = FakeDB()
-    codes = []
     monkeypatch.setenv('AUTH_OTP_SECRET', 'test_secret_please_do_not_use_in_real_deployments_123456')
-    monkeypatch.setattr(sms, 'require_sms_provider', lambda: None)
-    monkeypatch.setattr(sms, 'send_verification_code', lambda mobile, code, purpose: codes.append((mobile, code, purpose)))
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_auth_db] = lambda: db
     initialize_auth_indexes(db)
     with TestClient(app) as client:
-        yield client, codes
+        yield client
+
+
+@pytest.fixture
+def environment(auth_client, monkeypatch):
+    codes = []
+    monkeypatch.setattr(sms, 'require_sms_provider', lambda: None)
+    monkeypatch.setattr(sms, 'send_verification_code', lambda mobile, code, purpose: codes.append((mobile, code, purpose)))
+    return auth_client, codes
+
+
+@pytest.fixture
+def local_otp_settings(monkeypatch):
+    monkeypatch.setenv('AUTH_SMS_PROVIDER', 'local_file')
+    monkeypatch.setenv('AUTH_LOCAL_OTP_ENABLED', '1')
+    monkeypatch.setenv('SCRAPWISE_ENV', 'development')
+    monkeypatch.setenv('PYTHON_DOTENV_DISABLED', '1')
+    monkeypatch.setenv('MONGODB_URI', local_otp.MONGODB_URI)
+    monkeypatch.setenv('DATABASE_NAME', local_otp.DATABASE_NAME)
+    monkeypatch.delenv('APP_ENV', raising=False)
+    monkeypatch.delenv('ENVIRONMENT', raising=False)
+
+
+@pytest.fixture
+def local_otp_environment(auth_client, local_otp_settings, tmp_path, monkeypatch):
+    monkeypatch.setattr(database, 'LOCAL_OTP_CONFIGURED', True)
+    monkeypatch.setattr(database, 'MONGODB_URI', local_otp.MONGODB_URI)
+    monkeypatch.setattr(database, 'DATABASE_NAME', local_otp.DATABASE_NAME)
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path))
+    sink = tmp_path / 'Temp'
+    sink.mkdir()
+    return auth_client, sink
 
 
 def register_household(client):
@@ -215,6 +278,150 @@ def verified_household(client, codes):
 
 def login(client, mobile='9876543210', password='TestPass123456!'):
     return client.post('/api/auth/login', json={'mobile': mobile, 'password': password})
+
+
+@pytest.mark.parametrize('setting,value', [
+    ('AUTH_SMS_PROVIDER', None),
+    ('AUTH_LOCAL_OTP_ENABLED', None),
+    ('SCRAPWISE_ENV', None),
+    ('SCRAPWISE_ENV', 'production'),
+    ('APP_ENV', 'production'),
+    ('ENVIRONMENT', 'production'),
+    ('PYTHON_DOTENV_DISABLED', None),
+    ('MONGODB_URI', 'mongodb+srv://shared.example.invalid/'),
+    ('MONGODB_URI', 'mongodb://remote.example.invalid:27028/'),
+    ('MONGODB_URI', 'mongodb://127.0.0.1:27017/'),
+    ('MONGODB_URI', 'mongodb://127.0.0.1:27028/?replicaSet=scrapwiseTestRs'),
+    ('DATABASE_NAME', 'scrapwise'),
+])
+def test_local_otp_rejects_unapproved_settings(local_otp_settings, monkeypatch, setting, value):
+    if value is None:
+        monkeypatch.delenv(setting)
+    else:
+        monkeypatch.setenv(setting, value)
+    assert not local_otp.enabled_for(local_otp.MONGODB_URI, local_otp.DATABASE_NAME)
+    monkeypatch.setattr(database, 'LOCAL_OTP_CONFIGURED', True)
+    monkeypatch.setattr(database, 'MONGODB_URI', local_otp.MONGODB_URI)
+    monkeypatch.setattr(database, 'DATABASE_NAME', local_otp.DATABASE_NAME)
+    with pytest.raises(HTTPException) as failure:
+        sms.require_sms_provider()
+    assert failure.value.status_code == 503
+
+
+def test_local_otp_cannot_switch_an_existing_database_client(local_otp_settings, monkeypatch):
+    monkeypatch.setattr(database, 'LOCAL_OTP_CONFIGURED', False)
+    with pytest.raises(HTTPException) as failure:
+        sms.require_sms_provider()
+    assert failure.value.status_code == 503
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_accepts_only_the_configured_database(local_otp_settings, monkeypatch):
+    assert local_otp.enabled_for(local_otp.MONGODB_URI, local_otp.DATABASE_NAME)
+    monkeypatch.setattr(database, 'LOCAL_OTP_CONFIGURED', True)
+    monkeypatch.setattr(database, 'MONGODB_URI', 'mongodb://remote.example.invalid:27028/')
+    monkeypatch.setattr(database, 'DATABASE_NAME', local_otp.DATABASE_NAME)
+    with pytest.raises(HTTPException) as failure:
+        sms.require_sms_provider()
+    assert failure.value.status_code == 503
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_boot_builds_only_the_approved_client(local_otp_settings, monkeypatch):
+    def mock_client(uri, **kwargs):
+        assert uri == local_otp.MONGODB_URI
+        return {local_otp.DATABASE_NAME: {'collection_transactions': object()}}
+
+    monkeypatch.setattr('pymongo.MongoClient', mock_client)
+    configured = runpy.run_path(database.__file__)
+    assert configured['LOCAL_OTP_CONFIGURED'] is True
+    assert configured['DATABASE_NAME'] == local_otp.DATABASE_NAME
+
+
+@pytest.mark.parametrize('dotenv_only', [False, True])
+def test_local_otp_rejects_invalid_boot_configuration_before_mongo_client(
+    local_otp_settings, monkeypatch, dotenv_only,
+):
+    def unexpected_client(*args, **kwargs):
+        pytest.fail('Invalid local OTP settings must stop startup before MongoDB')
+
+    monkeypatch.setattr('pymongo.MongoClient', unexpected_client)
+    if dotenv_only:
+        monkeypatch.delenv('AUTH_SMS_PROVIDER')
+
+        def load_local_provider(*args, **kwargs):
+            os.environ['AUTH_SMS_PROVIDER'] = local_otp.PROVIDER
+
+        monkeypatch.setattr('dotenv.load_dotenv', load_local_provider)
+    else:
+        monkeypatch.setenv('MONGODB_URI', 'mongodb+srv://shared.example.invalid/')
+    with pytest.raises(RuntimeError, match='Local OTP delivery'):
+        runpy.run_path(database.__file__)
+
+
+def _register_and_read_local_otp(client, sink):
+    response = register_household(client)
+    assert response.status_code == 202
+    assert response.json() == {
+        'message': 'Verification code request accepted', 'status': 'pending_phone',
+    }
+    path, = sink.glob('scrapwise-otp-*.json')
+    try:
+        delivered = json.loads(path.read_text(encoding='utf-8'))
+    finally:
+        path.unlink()
+    assert delivered['purpose'] == 'registration'
+    assert delivered['mobile'] == '+919876543210'
+    return delivered['code']
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_requires_manual_verification_and_is_single_use(local_otp_environment, caplog):
+    client, sink = local_otp_environment
+    code = _register_and_read_local_otp(client, sink)
+    challenge = db['auth_otp_challenges'].find_one({'mobile': '+919876543210'})
+    assert 'code' not in challenge
+    assert challenge['code_hash'] == security.otp_digest('registration', '+919876543210', code)
+    assert login(client).status_code == 403
+    payload = {'mobile': '9876543210', 'purpose': 'registration'}
+    wrong_code = str((int(code) + 1) % 1_000_000).zfill(6)
+    assert client.post('/api/auth/otp/verify', json={**payload, 'code': wrong_code}).status_code == 400
+    assert login(client).status_code == 403
+    assert client.post('/api/auth/otp/verify', json={**payload, 'code': code}).json() == {
+        'message': 'Mobile verified', 'account_status': 'active',
+    }
+    assert client.post('/api/auth/otp/verify', json={**payload, 'code': code}).status_code == 400
+    assert login(client).status_code == 200
+    assert code not in caplog.text
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_rejects_expired_code(local_otp_environment):
+    client, sink = local_otp_environment
+    code = _register_and_read_local_otp(client, sink)
+    db['auth_otp_challenges'].update_one(
+        {'mobile': '+919876543210'},
+        {'$set': {'expires_at': now_utc() - timedelta(seconds=1)}},
+    )
+    response = client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210', 'purpose': 'registration', 'code': code,
+    })
+    assert response.status_code == 400
+    assert login(client).status_code == 403
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_fails_closed_if_sink_is_inside_checkout(local_otp_environment, monkeypatch):
+    client, sink = local_otp_environment
+    # Resolve the actual sink directory as the repository to exercise the path refusal.
+    monkeypatch.setattr(local_otp, '__file__', str(sink / 'backend/app/auth/local_otp.py'))
+    response = register_household(client)
+    assert response.status_code == 503
+    assert response.json() == {'detail': 'SMS delivery unavailable'}
+    assert not list(sink.iterdir())
+    assert not db['auth_otp_challenges'].find_one({'purpose': 'registration'})
+    assert db['auth_otp_challenges'].find_one({'record_type': 'rate_limit'})
+    assert not db['users'].items
 
 
 def bearer(token):
@@ -752,6 +959,7 @@ def test_trader_approval_and_collector_invitation(environment):
         'user_id': str(uuid4()), 'mobile': '+919777777777', 'full_name': 'Provisioned Admin',
         'role': 'admin', 'status': 'active', 'phone_verified': True,
         'password_hash': hash_password('AdminPass12345!'),
+        'permissions': ['accounts:manage'],
     })
     admin_token = login(client, '9777777777', 'AdminPass12345!').json()['access_token']
     assert client.post(f'/api/auth/admin/traders/{trader_id}/approve', headers=bearer(admin_token)).status_code == 200
@@ -1307,3 +1515,219 @@ def test_mocked_google_token_verification_checks_configured_audiences_and_failur
     with pytest.raises(HTTPException) as missing_config:
         auth_module._verify_google_id_token('mocked-google-id-token-value')
     assert missing_config.value.status_code == 503
+
+
+def test_mocked_google_login_and_register_reject_invalid_and_unlinked_tokens(
+        environment, monkeypatch):
+    client, _ = environment
+
+    monkeypatch.setattr(
+        auth_module, '_verify_google_id_token',
+        lambda token: {'sub': 'unlinked-google-sub'},
+    )
+    unlinked = client.post('/api/auth/google/login', json={
+        'id_token': 'mocked-google-id-token-value',
+    })
+    assert unlinked.status_code == 404
+    assert db['auth_sessions'].items == []
+
+    def reject_invalid(_token):
+        raise HTTPException(status_code=401, detail='Invalid Google identity token')
+
+    monkeypatch.setattr(auth_module, '_verify_google_id_token', reject_invalid)
+    invalid_login = client.post('/api/auth/google/login', json={
+        'id_token': 'mocked-google-id-token-value',
+    })
+    assert invalid_login.status_code == 401
+
+    invalid_register = client.post('/api/auth/google/register', json={
+        'id_token': 'mocked-google-id-token-value',
+        'full_name': 'Invalid Token User',
+        'mobile': '9876543210',
+        'locality_id': 'cowl_bazar',
+    })
+    assert invalid_register.status_code == 401
+    assert db['users'].find_one({'mobile': '+919876543210'}) is None
+
+
+def test_mocked_google_login_sets_no_store_cache_header(environment, monkeypatch):
+    client, codes = environment
+    monkeypatch.setattr(
+        auth_module, '_verify_google_id_token',
+        lambda token: {'sub': 'google-sub-cache-check'},
+    )
+    assert client.post('/api/auth/google/register', json={
+        'id_token': 'mocked-google-id-token-value',
+        'full_name': 'Cache Check User',
+        'mobile': '9876543210',
+        'locality_id': 'cowl_bazar',
+    }).status_code == 202
+    assert client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210',
+        'purpose': 'registration',
+        'code': codes[-1][1],
+    }).status_code == 200
+
+    logged_in = client.post('/api/auth/google/login', json={
+        'id_token': 'mocked-google-id-token-value',
+    })
+    assert logged_in.status_code == 200
+    assert logged_in.headers.get('cache-control') == 'no-store'
+
+
+def test_admin_bootstrap_and_management_permissions(environment, monkeypatch):
+    from backend.app.auth import bootstrap_admin
+
+    client, codes = environment
+    db.name = bootstrap_admin.DATABASE_NAME
+    db.client = SimpleNamespace(admin=SimpleNamespace(command=lambda _: {
+        'setName': 'wrong', 'me': '127.0.0.1:27028', 'isWritablePrimary': True,
+    }))
+    with pytest.raises(ValueError, match='replica-set'):
+        bootstrap_admin.provision(db, 'Local Owner', '9777777777', 'LocalOwnerSafe123!', 'test', lambda: codes[-1][1])
+    assert db['users'].count_documents({}) == 0
+
+    db.client.admin.command = lambda _: {
+        'setName': 'scrapwiseTestRs', 'me': '127.0.0.1:27028', 'isWritablePrimary': True,
+    }
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as invalid_otp:
+        bootstrap_admin.provision(
+            db, 'Local Owner', '9766666666', 'LocalOwnerSafe123!', 'test', lambda: 'invalid',
+        )
+    assert invalid_otp.value.status_code == 400
+    assert db['users'].find_one({'role': 'admin'}) is None
+    verified_household(client, codes)
+    with pytest.raises(ValueError, match='already exists'):
+        bootstrap_admin.provision(db, 'Local Owner', '9876543210', 'LocalOwnerSafe123!', 'test', lambda: codes[-1][1])
+    bootstrap_admin.provision(db, 'Local Owner', '9777777777', 'LocalOwnerSafe123!', 'test', lambda: codes[-1][1])
+    with pytest.raises(ValueError, match='already exists'):
+        bootstrap_admin.provision(db, 'Second Admin', '9766666666', 'OtherOwnerSafe123!', 'test', lambda: codes[-1][1])
+    admin = db['users'].find_one({'role': 'admin'})
+    assert admin['permissions'] == ['accounts:manage', 'pickups:read_all']
+    assert admin['provisioning_audit']['operator'] == 'test'
+    assert admin['password_hash'] != 'LocalOwnerSafe123!'
+    token = login(client, '9777777777', 'LocalOwnerSafe123!').json()['access_token']
+    headers = bearer(token)
+    capabilities = client.get('/api/auth/admin/capabilities', headers=headers)
+    assert capabilities.status_code == 200
+    assert capabilities.json() == {
+        'accounts': True,
+        'pickups': True,
+        'prices': False,
+        'clusters': False,
+        'reports': False,
+    }
+    assert client.get('/api/auth/admin/overview', headers=headers).json()['households'] == 1
+    rows = client.get('/api/auth/admin/users?role=admin&search=local&limit=1', headers=headers).json()['items']
+    assert len(rows) == 1 and rows[0]['full_name'] == 'Local Owner'
+    assert not {'password_hash', 'permissions', 'provisioning_audit'} & rows[0].keys()
+    household = login(client).json()['access_token']
+    assert client.get('/api/auth/admin/users', headers=bearer(household)).status_code == 403
+    db['users'].update_one(
+        {'user_id': bootstrap_admin.BOOTSTRAP_ID},
+        {'$set': {'permissions': [*admin['permissions'], 'prices:manage',
+                                  'transactions:read_all', 'pickups:cluster']}},
+    )
+    new_login = login(client, '9777777777', 'LocalOwnerSafe123!').json()
+    assert all(client.get('/api/auth/admin/capabilities',
+                          headers=bearer(new_login['access_token'])).json().values())
+    monkeypatch.setattr(bootstrap_admin.sys, 'argv', ['bootstrap', 'unexpected'])
+    with pytest.raises(SystemExit, match='interactively'):
+        bootstrap_admin.main()
+
+
+def test_admin_managed_trader_and_collector_invitations(environment):
+    client, codes = environment
+    db['users'].insert_one({
+        'user_id': 'admin-id', 'mobile': '+919777777777', 'full_name': 'Admin',
+        'role': 'admin', 'status': 'active', 'phone_verified': True,
+        'password_hash': hash_password('AdminPass12345!'), 'permissions': ['accounts:manage'],
+    })
+    headers = bearer(login(client, '9777777777', 'AdminPass12345!').json()['access_token'])
+    trader_url = '/api/auth/admin/trader/invitations'
+    trader_data = {
+        'mobile': '9888888888', 'full_name': 'Managed Trader',
+        'business_name': 'Trader Business', 'business_address': 'Ballari Karnataka',
+        'service_localities': ['cowl_bazar'], 'supported_materials': ['newspaper'],
+    }
+    assert client.post(trader_url, json=trader_data).status_code == 401
+    assert client.post(trader_url, headers=headers, json={**trader_data, 'service_localities': []}).status_code == 422
+    assert client.post(trader_url, headers=headers, json={**trader_data, 'supported_materials': ['unknown']}).status_code == 422
+    invite = client.post(trader_url, headers=headers, json=trader_data)
+    assert invite.status_code == 201, invite.json()
+    assert invite.headers['cache-control'] == 'no-store'
+    assert invite.json()['delivery_status'] == 'manual_delivery_required'
+    assert client.post(trader_url, headers=headers, json=trader_data).status_code == 409
+    token = invite.json()['invitation_token']
+    assert 'invitation_token' not in db['auth_collector_invitations'].items[0]
+    assert token != db['auth_collector_invitations'].items[0]['token_hash']
+
+    activation = '/api/auth/trader/activate'
+    request = {'mobile': trader_data['mobile'], 'invitation_token': token}
+    assert client.post(activation + '/request-otp', json={
+        **request, 'invitation_token': 'not-the-correct-invitation',
+    }).status_code == 400
+    assert client.post('/api/auth/collector/activate/request-otp', json=request).status_code == 400
+    draft = {**request, 'code': '000000', 'password': 'TraderPassword123!'}
+    assert client.post(activation, json=draft).status_code == 400
+    assert client.post(activation + '/request-otp', json=request).status_code == 202
+    draft['code'] = codes[-1][1]
+    assert client.post(activation, json=draft).status_code == 201
+    assert client.post(activation, json=draft).status_code == 400
+    trader = login(client, trader_data['mobile'], draft['password']).json()
+    assert trader['user']['role'] == 'trader'
+    profile = db['users'].find_one({'user_id': trader['user']['user_id']})
+    assert profile['service_profile_verified'] is True
+    assert profile['service_localities'] == ['cowl_bazar']
+    assert profile['supported_materials'] == ['newspaper']
+
+    assert client.post(trader_url, headers=bearer(trader['access_token']), json=trader_data).status_code == 403
+    assert client.post(trader_url, headers=headers, json=trader_data).status_code == 409
+
+    collector_data = {'mobile': '9666666666', 'full_name': 'Managed Collector'}
+    collector_url = '/api/auth/admin/collector/invitations'
+    assert client.post(collector_url, headers=headers, json={
+        **collector_data, 'trader_id': 'admin-id',
+    }).status_code == 409
+    invited = client.post(collector_url, headers=headers, json={
+        **collector_data, 'trader_id': trader['user']['user_id'],
+    })
+    assert invited.status_code == 201, invited.json()
+    collector = {'mobile': collector_data['mobile'], 'invitation_token': invited.json()['invitation_token']}
+    url = '/api/auth/collector/activate'
+    assert client.post(url + '/request-otp', json=collector).status_code == 202
+    assert client.post(url, json={
+        **collector, 'code': codes[-1][1], 'password': 'CollectorPass123!',
+    }).status_code == 201
+    assert login(client, '9666666666', 'CollectorPass123!').json()['user']['role'] == 'collector'
+    saved = db['users'].find_one({'role': 'collector'})
+    assert saved['invited_by_user_id'] == trader['user']['user_id']
+    roster = client.get(
+        '/api/auth/admin/users', headers=headers,
+        params={'trader_id': trader['user']['user_id']},
+    ).json()['items']
+    assert len(roster) == 1 and roster[0]['trader_name'] == 'Managed Trader'
+    records = client.get('/api/auth/admin/invitations', headers=headers).json()['items']
+    assert len(records) == 2 and all(row['status'] == 'activated' for row in records)
+    assert all('token_hash' not in row for row in records)
+    assert client.get('/api/auth/admin/pickups', headers=headers).status_code == 403
+    db['users'].insert_one({
+        'user_id': 'application-to-reject', 'mobile': '+919655555556',
+        'full_name': 'Application', 'role': 'trader', 'status': 'pending_approval',
+        'phone_verified': True, 'password_hash': hash_password('ApplicantPass123!'),
+    })
+    reject = '/api/auth/admin/traders/application-to-reject/reject'
+    assert client.post(reject, headers=bearer(trader['access_token']), json={'reason': 'Incomplete'}).status_code == 403
+    assert client.post(reject, headers=headers, json={'reason': 'Missing business evidence'}).status_code == 200
+    assert db['users'].find_one({'user_id': 'application-to-reject'})['rejection_reason'] == 'Missing business evidence'
+    assert login(client, '9655555556', 'ApplicantPass123!').status_code == 403
+
+    expiring = client.post(trader_url, headers=headers, json={**trader_data, 'mobile': '9655555555'}).json()
+    db['auth_collector_invitations'].update_one({'invitation_id': expiring['invitation_id']}, {
+        '$set': {'valid_until': now_utc() - timedelta(seconds=1)},
+    })
+    assert client.post(activation + '/request-otp', json={
+        'mobile': '9655555555', 'invitation_token': expiring['invitation_token'],
+    }).status_code == 400

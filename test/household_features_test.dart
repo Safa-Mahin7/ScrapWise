@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +26,8 @@ class _FakeAuthService extends AuthService {
 
 void main() {
   group('PickupBookingRequest Model & API Serialization', () {
-    test('serializes materials as a list of strings, never requesting weight', () {
+    test('serializes materials as a list of strings, never requesting weight',
+        () {
       final request = PickupBookingRequest(
         householdId: 'user-h123',
         localityId: 'cowl_bazar',
@@ -50,10 +52,11 @@ void main() {
       expect(json['locality_id'], 'cowl_bazar');
       expect(json['latitude'], 15.13649);
       expect(json['longitude'], 76.89829);
-      expect(json['notes'], 'Near temple');
+      expect(json['notes'], '123 Main Street\nNear temple');
     });
 
-    test('PickupBookingResponse deserializes accurately from backend payload', () {
+    test('PickupBookingResponse deserializes accurately from backend payload',
+        () {
       final json = {
         'request_id': 'req-987',
         'household_id': 'user-h123',
@@ -105,7 +108,8 @@ void main() {
 
     tearDown(() => session.dispose());
 
-    testWidgets('requires at least one material selection before proceeding to location',
+    testWidgets(
+        'requires at least one material selection before proceeding to scheduling',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1;
@@ -119,18 +123,21 @@ void main() {
             home: Scaffold(
               body: BookPickupSheet(
                 sessionController: session,
+                initialLocality: 'cowl_bazar',
+                initialPoint: const LatLng(15.136, 76.898),
                 apiService: HouseholdApiService(
-                  dio: Dio(BaseOptions(baseUrl: 'http://localhost:8000'))..interceptors.add(
-                    InterceptorsWrapper(
-                      onRequest: (options, handler) {
-                        handler.resolve(Response(
-                          requestOptions: options,
-                          statusCode: 200,
-                          data: {'localities': []},
-                        ));
-                      },
+                  dio: Dio(BaseOptions(baseUrl: 'http://localhost:8000'))
+                    ..interceptors.add(
+                      InterceptorsWrapper(
+                        onRequest: (options, handler) {
+                          handler.resolve(Response(
+                            requestOptions: options,
+                            statusCode: 200,
+                            data: {'localities': []},
+                          ));
+                        },
+                      ),
                     ),
-                  ),
                 ),
               ),
             ),
@@ -138,22 +145,17 @@ void main() {
         ),
       );
 
-      // Attempt to advance without selecting material
-      await tester.tap(find.text('Next Step'));
-      await tester.pump();
-
-      expect(find.text('Please select at least one material.'), findsOneWidget);
-
-      // Select newspaper
-      await tester.tap(find.text('Newspaper'));
-      await tester.pump();
-
-      // Advance to step 2 (Location)
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '1 Test Road');
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Locality & Pickup Location'), findsOneWidget);
-      expect(find.text('Doorstep GPS Verification'), findsOneWidget);
+      await tester.tap(find.text('Next Step'));
+      await tester.pump();
+      expect(find.text('Please select at least one material.'), findsOneWidget);
+      await tester.tap(find.text('Newspaper'));
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule & Slot'), findsOneWidget);
     });
   });
 
@@ -189,7 +191,8 @@ void main() {
   });
 
   group('HouseholdApiService Unit Tests', () {
-    test('createPickupRequest uses Dio and sends correct payload structure', () async {
+    test('createPickupRequest uses Dio and sends correct payload structure',
+        () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000'));
       dio.interceptors.add(InterceptorsWrapper(
         onRequest: (options, handler) {

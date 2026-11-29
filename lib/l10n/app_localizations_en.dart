@@ -460,4 +460,993 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authServiceUnavailable =>
       'Authentication is temporarily unavailable. Please try again later.';
+
+  @override
+  String get hhLocation => 'Pickup location';
+
+  @override
+  String get hhPinHelp =>
+      'Choose a locality, then place the pin at your doorstep.';
+
+  @override
+  String get hhLocality => 'Locality';
+
+  @override
+  String get hhSchedule => 'Schedule a pickup';
+
+  @override
+  String get hhHousehold => 'Household';
+
+  @override
+  String get hhBallari => 'Ballari, Karnataka';
+
+  @override
+  String get hhCollection => 'Community Collection';
+
+  @override
+  String get hhCollectionHelp => 'Requests, tracking and collection history';
+
+  @override
+  String get hhEWaste => 'E-Waste Intelligence';
+
+  @override
+  String get hhEWasteHelp => 'Device photos and condition questionnaire';
+
+  @override
+  String get hhPrices => 'Local Price Board';
+
+  @override
+  String get hhPricesHelp => 'Material rates in Ballari';
+
+  @override
+  String get hhGuide => 'Safe Recovery Guide';
+
+  @override
+  String get hhGuideHelp => 'Prepare electronics for safe recycling';
+
+  @override
+  String get hhRecent => 'Recent activity';
+
+  @override
+  String get hhPickups => 'My Pickups';
+
+  @override
+  String get hhNoPickups => 'No pickups scheduled yet';
+
+  @override
+  String get hhPickupError => 'Could not load your pickups.';
+
+  @override
+  String get hhTransactionError => 'Could not load your transactions.';
+
+  @override
+  String get hhTransactions => 'Transactions';
+
+  @override
+  String get hhRefresh => 'Refresh';
+
+  @override
+  String get hhConfirm => 'Confirm transaction';
+
+  @override
+  String get hhDispute => 'Dispute transaction';
+
+  @override
+  String get hhShowMap => 'Show on map';
+
+  @override
+  String get hhZoomIn => 'Zoom in';
+
+  @override
+  String get hhZoomOut => 'Zoom out';
+
+  @override
+  String get hhDeviceLocation => 'Use device location';
+
+  @override
+  String get hhDeviceError =>
+      'Device location unavailable. Choose a point on the map.';
+
+  @override
+  String get hhChoosePoint => 'Choose your pickup location';
+
+  @override
+  String get hhHome => 'Home';
+
+  @override
+  String get hhProfile => 'Profile';
+
+  @override
+  String get hhWaste => 'E-Waste';
+
+  @override
+  String get hhLanguage => 'Language';
+
+  @override
+  String hhGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get hhPending => 'Pending';
+
+  @override
+  String get hhAssigned => 'Assigned';
+
+  @override
+  String get hhAccepted => 'Accepted';
+
+  @override
+  String get hhAwaiting => 'Awaiting confirmation';
+
+  @override
+  String get hhCompleted => 'Completed';
+
+  @override
+  String get hhCancelled => 'Cancelled';
+
+  @override
+  String get hhDisputed => 'Disputed';
+
+  @override
+  String get hhDecisionError =>
+      'Could not update the transaction. Refresh and try again.';
+
+  @override
+  String get hhDataPrep => 'Prepare your device';
+
+  @override
+  String get hhBackup =>
+      'Back up photos and files you want to keep. Check that you can open the backup.';
+
+  @override
+  String get hhErase =>
+      'Sign out of accounts, remove SIM and memory cards, and follow the manufacturer\'s instructions to erase the device.';
+
+  @override
+  String get hhShortNotes =>
+      'Shorten your address and notes to 500 characters combined.';
+
+  @override
+  String get hhImageError => 'Could not open the image picker.';
+
+  @override
+  String get hhReview => 'Review';
+
+  @override
+  String get hhScheduleStep => 'Schedule';
+
+  @override
+  String get hhLocationStep => 'Location';
+
+  @override
+  String get hhMaterialsStep => 'Materials';
+
+  @override
+  String get hhMissingPoint => 'Choose your pickup location on the map.';
+
+  @override
+  String get hhPinCenter => 'Pin map center';
+
+  @override
+  String get hhChoosePhoto => 'Choose a device photo';
+
+  @override
+  String hhDecisionTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String get hhMorning => 'Morning';
+
+  @override
+  String get hhAfternoon => 'Afternoon';
+
+  @override
+  String get hhEvening => 'Evening';
+
+  @override
+  String get hhHeroTitle => 'Recycling starts at home.';
+
+  @override
+  String get hhHeroHelp =>
+      'Book a doorstep scrap pickup or find out how to pass on old electronics safely.';
+
+  @override
+  String get hhExplore => 'Explore ScrapWise';
+
+  @override
+  String get hhActivity => 'My Activity';
+
+  @override
+  String get adminTitle => 'Administration';
+
+  @override
+  String get adminOverview => 'Platform overview';
+
+  @override
+  String get adminUsers => 'Users';
+
+  @override
+  String get adminTraders => 'Traders';
+
+  @override
+  String get adminCollectors => 'Collectors';
+
+  @override
+  String get adminInvites => 'Invitations';
+
+  @override
+  String get adminAccount => 'Account and security';
+
+  @override
+  String get adminActive => 'Active';
+
+  @override
+  String get adminApplications => 'Awaiting approval';
+
+  @override
+  String get adminRejected => 'Rejected';
+
+  @override
+  String get adminSuspended => 'Suspended';
+
+  @override
+  String get adminExpired => 'Expired';
+
+  @override
+  String get adminApprove => 'Approve application';
+
+  @override
+  String get adminReject => 'Reject application';
+
+  @override
+  String get adminReason => 'Rejection reason';
+
+  @override
+  String get adminRegistered => 'Registration date';
+
+  @override
+  String get adminTeam => 'Trader team';
+
+  @override
+  String get adminDate => 'Requested date';
+
+  @override
+  String get adminAssignedBy => 'Assigned by';
+
+  @override
+  String get adminInvite => 'Create invitation';
+
+  @override
+  String get adminSelectTrader => 'Select an active trader';
+
+  @override
+  String get adminDeliver =>
+      'Share this one-time code privately with the invitee. It expires in seven days.';
+
+  @override
+  String get adminInviteConflict =>
+      'An account or invitation already exists, or the trader is ineligible.';
+
+  @override
+  String get adminFailure => 'The request could not be completed. Try again.';
+
+  @override
+  String get adminSearch => 'Search by name or mobile';
+
+  @override
+  String get adminAll => 'All';
+
+  @override
+  String get adminEmpty => 'No matching records';
+
+  @override
+  String get adminPrevious => 'Previous page';
+
+  @override
+  String get adminNext => 'Next page';
+
+  @override
+  String get adminHouseholds => 'Registered households';
+
+  @override
+  String get adminSignOut => 'Sign out';
+
+  @override
+  String get traderInvitationTitle => 'Activate trader invitation';
+
+  @override
+  String get invitationSteps =>
+      'Enter your invitation code and mobile number to request a verification code.';
+
+  @override
+  String get invitationRequestOtp => 'Request verification code';
+
+  @override
+  String get invitationOtp => 'Mobile verification code';
+
+  @override
+  String get invitationWait =>
+      'Wait before requesting or trying another verification code.';
+
+  @override
+  String get invitationCheckFailed =>
+      'Check your details, invitation and verification code.';
+
+  @override
+  String get invitationActivated =>
+      'Your account is active. Sign in with your mobile number and password.';
+
+  @override
+  String get businessAddress => 'Business address';
+
+  @override
+  String get traderApplicationVerified =>
+      'Mobile verified. Your application is awaiting review.';
+
+  @override
+  String get adminPickupOversight => 'Pickup oversight';
+
+  @override
+  String get adminPendingPickups => 'Pending pickups';
+
+  @override
+  String get adminPendingTransactions => 'Transactions awaiting confirmation';
+
+  @override
+  String get adminActiveTraders => 'Active traders';
+
+  @override
+  String get adminActiveCollectors => 'Active collectors';
+
+  @override
+  String get priceIndicative =>
+      'Indicative reference rates. Agree the final rate during physical weighing.';
+
+  @override
+  String get priceEmpty => 'No verified reference rates are available.';
+
+  @override
+  String get priceTraderBuying => 'Trader buying';
+
+  @override
+  String get priceTraderSelling => 'Trader selling';
+
+  @override
+  String get priceHouseholdBuying => 'Household buying reference';
+
+  @override
+  String get priceStale => 'Previous available rate';
+
+  @override
+  String pricePerKg(String rate) {
+    return '₹$rate/kg';
+  }
+
+  @override
+  String get priceManagement => 'Daily Market Prices';
+
+  @override
+  String get priceRecord => 'Record market rate';
+
+  @override
+  String get priceGrade => 'Quality grade';
+
+  @override
+  String get priceMarket => 'Market or locality';
+
+  @override
+  String get priceSource => 'Source name';
+
+  @override
+  String get priceObserved => 'Observed at (ISO 8601)';
+
+  @override
+  String get priceReason => 'Reason';
+
+  @override
+  String get priceReports => 'Price reports';
+
+  @override
+  String get priceHistory => 'Price history';
+
+  @override
+  String get priceApprove => 'Verify and publish';
+
+  @override
+  String get priceReject => 'Reject report';
+
+  @override
+  String get priceCorrect => 'Correct rate';
+
+  @override
+  String get priceInvalid => 'Enter a valid value';
+
+  @override
+  String get collectionOpportunities => 'Eligible pickups';
+
+  @override
+  String get collectionAssign => 'Assign collector';
+
+  @override
+  String get collectionLocalityPoints =>
+      'Map markers show locality reference points.';
+
+  @override
+  String get collectionWeigh => 'Record collection';
+
+  @override
+  String get collectionWeight => 'Measured weight (kg)';
+
+  @override
+  String get collectionRate => 'Agreed rate per kg';
+
+  @override
+  String get collectionIntelligence => 'Collection Intelligence';
+
+  @override
+  String get collectionDemand => 'Live pending demand';
+
+  @override
+  String get collectionClusters => 'Stored DBSCAN clusters';
+
+  @override
+  String get collectionDemo => 'Demonstration forecast — synthetic data';
+
+  @override
+  String get collectionAllSlots => 'All time slots';
+
+  @override
+  String collectionWeightValue(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String get adminSuspendUser => 'Suspend account';
+
+  @override
+  String get adminReactivateUser => 'Reactivate account';
+
+  @override
+  String get adminServiceProfile => 'Verified service profile';
+
+  @override
+  String get platformRecoveryPartners => 'E-waste recovery partners';
+
+  @override
+  String get platformAudit => 'Audit history';
+
+  @override
+  String get platformReports => 'Collection reports';
+
+  @override
+  String get platformDisplayName => 'Display name';
+
+  @override
+  String get platformCategory => 'Category';
+
+  @override
+  String get platformNotes => 'Notes and guidance';
+
+  @override
+  String get platformAuthorization => 'Authorization reference';
+
+  @override
+  String get platformRecycler => 'Recycler';
+
+  @override
+  String get platformRefurbisher => 'Refurbisher';
+
+  @override
+  String get platformCollectionCenter => 'Collection centre';
+
+  @override
+  String get platformVerified => 'Verified';
+
+  @override
+  String get platformOutcomes => 'Transaction outcomes';
+
+  @override
+  String get platformAdd => 'Add';
+
+  @override
+  String platformDays(String days) {
+    return '$days days';
+  }
+
+  @override
+  String get priceEvidence => 'Source reference (optional)';
+
+  @override
+  String get collectionMapUnavailable => 'Map tiles are unavailable.';
+
+  @override
+  String pricePublishedAt(String when) {
+    return 'Published $when';
+  }
+
+  @override
+  String get collectionForecastMapUnavailable =>
+      'Geographic overlay is unavailable for these demo localities.';
+
+  @override
+  String collectionDemandCount(String count) {
+    return '$count pending requests';
+  }
+
+  @override
+  String get collectionDemandLegend =>
+      'Darker areas show more pending pickup requests.';
+
+  @override
+  String collectionRefreshed(String when) {
+    return 'Last refreshed $when';
+  }
+
+  @override
+  String get adminUserManagement => 'User Management';
+
+  @override
+  String get adminTraderManagement => 'Trader Management';
+
+  @override
+  String get adminCollectorManagement => 'Collector Management';
+
+  @override
+  String get adminPickupManagement => 'Pickup Management';
+
+  @override
+  String get adminMaterialManagement => 'Material Management';
+
+  @override
+  String get adminLocalityManagement => 'Locality Management';
+
+  @override
+  String get adminEwasteManagement => 'E-Waste Management';
+
+  @override
+  String get adminReportsAnalytics => 'Reports and Analytics';
+
+  @override
+  String get adminModuleRestricted =>
+      'Your account does not have permission for this module.';
+
+  @override
+  String get adminPlatformUnavailable =>
+      'The connected API is missing platform capabilities. Check the FastAPI version and API address.';
+
+  @override
+  String get adminOpenPriceManagement => 'Manage market prices';
+
+  @override
+  String get priceEffectiveDate =>
+      'Choose effective date (default: today in Ballari)';
+
+  @override
+  String priceEffectiveDateValue(String date) {
+    return 'Effective date: $date';
+  }
+
+  @override
+  String get collectionRunCluster => 'Run DBSCAN';
+
+  @override
+  String get collectionRunClusterConfirm =>
+      'Group all eligible pending pickups and store a new cluster run?';
+
+  @override
+  String get priceCategoryPaper => 'Paper';
+
+  @override
+  String get priceCategoryPlastic => 'Plastic';
+
+  @override
+  String get priceCategoryMetal => 'Metal';
+
+  @override
+  String get priceCategoryGlass => 'Glass';
+
+  @override
+  String get priceCategoryTextile => 'Textile';
+
+  @override
+  String get priceCategoryOther => 'Other';
+
+  @override
+  String get priceReviewBatch => 'Review daily prices';
+
+  @override
+  String get pricePublishBatch => 'Publish Daily Prices';
+
+  @override
+  String get priceBatchPublished => 'Daily prices published.';
+
+  @override
+  String get priceBatchConflict =>
+      'Rates changed. Refresh and review the latest rates.';
+
+  @override
+  String get priceDraft => 'Unpublished change';
+
+  @override
+  String get priceDiscard => 'Discard changes';
+
+  @override
+  String get priceAdvanced => 'Advanced pricing controls';
+
+  @override
+  String get priceStage => 'Market stage';
+
+  @override
+  String get priceOnlyChanged => 'Changed rates only';
+
+  @override
+  String get priceUnavailable => 'No published rate';
+
+  @override
+  String pricePrevious(String rate) {
+    return 'Previous: $rate';
+  }
+
+  @override
+  String get priceMarketIntelligence => 'Market Intelligence';
+
+  @override
+  String get adminActivityLogs => 'Activity Logs';
+
+  @override
+  String get intelForecast => 'Forecast';
+
+  @override
+  String get intelNoise => 'DBSCAN noise';
+
+  @override
+  String get intelUnclustered => 'Unclustered';
+
+  @override
+  String get intelEligible => 'Mappable requests';
+
+  @override
+  String get intelInvalid => 'Invalid coordinates';
+
+  @override
+  String get intelGridLegend => 'Pending requests per approximately 250 m cell';
+
+  @override
+  String get intelNoMappedDemand =>
+      'No mappable pending requests match these filters.';
+
+  @override
+  String get intelNoRun =>
+      'No cluster run is available. Unclustered points are shown.';
+
+  @override
+  String get intelNoEligible => 'No eligible map points match this selection.';
+
+  @override
+  String get intelNoCluster =>
+      'No clusters match this selection. Check the noise and unclustered counts. A group needs enough compatible nearby requests.';
+
+  @override
+  String get intelMaterialDemand => 'Requests by material';
+
+  @override
+  String get intelParametersUnavailable =>
+      'Algorithm parameters were not recorded for this run.';
+
+  @override
+  String intelRunSize(String count) {
+    return 'Original run size: $count';
+  }
+
+  @override
+  String get intelLocalityForecast => 'Forecast by locality';
+
+  @override
+  String get intelMaterialForecast => 'Forecast by material';
+
+  @override
+  String get intelHistoricalForecast => 'Historical demonstration forecast';
+
+  @override
+  String get intelUpcomingDemo => 'Upcoming demonstration forecast';
+
+  @override
+  String get intelWeeklyOnly =>
+      'Weekly totals only. Daily forecast values are unavailable.';
+
+  @override
+  String get intelForecastTotal => 'Forecast total';
+
+  @override
+  String get intelForecastTable => 'Sortable forecast table';
+
+  @override
+  String get commandIntelligence => 'Intelligence';
+
+  @override
+  String get commandOperations => 'Operations';
+
+  @override
+  String get commandPlatform => 'Platform Management';
+
+  @override
+  String get commandSettings => 'Settings';
+
+  @override
+  String get commandGeospatial => 'Geospatial Analytics';
+
+  @override
+  String get commandPredictive => 'Predictive Analytics';
+
+  @override
+  String get commandCollections => 'Collection Analytics';
+
+  @override
+  String get commandPerformance => 'Model Performance';
+
+  @override
+  String get commandQuality => 'Data Quality';
+
+  @override
+  String get commandSidebar => 'Toggle sidebar';
+
+  @override
+  String get commandBias => 'Forecast bias';
+
+  @override
+  String get commandSample => 'Sample size';
+
+  @override
+  String get commandTargetCaveat =>
+      'Synthetic evaluation. The artifact reports a 100% match between the target and current observed value.';
+
+  @override
+  String get commandActualPredicted => 'Actual versus predicted';
+
+  @override
+  String get commandResiduals => 'Forecast residuals';
+
+  @override
+  String get commandActualKg => 'Actual (kg)';
+
+  @override
+  String get commandPredictedKg => 'Predicted (kg)';
+
+  @override
+  String get commandResidualKg => 'Residual (kg)';
+
+  @override
+  String get commandMissingSchedule => 'Missing pickup schedule';
+
+  @override
+  String get commandUnverifiedLocalities => 'Unverified pickup locality';
+
+  @override
+  String get commandConfirmedValue => 'Confirmed value (INR)';
+
+  @override
+  String get commandRecovered => 'Confirmed recovered weight';
+
+  @override
+  String get commandVolatility => 'Rate volatility';
+
+  @override
+  String get commandChange => 'Period change';
+
+  @override
+  String get priceSearchMaterials => 'Search scrap materials';
+
+  @override
+  String priceChangedCount(int count) {
+    return 'Changed materials: $count';
+  }
+
+  @override
+  String get hhHomePending => 'Pending pickups';
+
+  @override
+  String get hhHomeCollections => 'Confirmed collections';
+
+  @override
+  String get hhHomeValue => 'Confirmed value';
+
+  @override
+  String get hhHomePriceUpdated => 'Price board updated';
+
+  @override
+  String get hhHomeCurrent => 'Current rates';
+
+  @override
+  String get hhHomeUnavailable => 'Unavailable';
+
+  @override
+  String get hhHomeImpact => 'Your recycling impact';
+
+  @override
+  String get hhHomeWeight => 'Recovered weight';
+
+  @override
+  String get hhHomeAllPrices => 'View all prices';
+
+  @override
+  String get hhHomeAllActivity => 'View all activity';
+
+  @override
+  String get hhHomeRateNote =>
+      'The final amount depends on measured weight, material quality and the agreed rate.';
+
+  @override
+  String get hhHomeRequested => 'Pickup requested';
+
+  @override
+  String get hhHomeConfirmed => 'Transaction confirmed';
+
+  @override
+  String get hhHomeMore => 'More';
+
+  @override
+  String get hhHomePriceDate => 'Effective date';
+
+  @override
+  String get traderDeskWorkspace => 'Trader workspace';
+
+  @override
+  String get traderDeskManagement => 'Collection Management';
+
+  @override
+  String get traderDeskTeam => 'My Collectors';
+
+  @override
+  String get traderDeskMarket => 'Market Intelligence';
+
+  @override
+  String get traderDeskAnalytics => 'Business Analytics';
+
+  @override
+  String get traderDeskProfile => 'Business Profile';
+
+  @override
+  String get traderDeskSetup =>
+      'Ask an administrator to verify your service localities and supported materials.';
+
+  @override
+  String get traderDeskDemand => 'Eligible requests by locality';
+
+  @override
+  String get traderDeskCoverage => 'Verified service coverage';
+
+  @override
+  String get traderDeskAssigned => 'Assigned collections';
+
+  @override
+  String get traderDeskUnknown =>
+      'Trader access to stored cluster coordinates is unavailable.';
+
+  @override
+  String get traderDeskWorkload => 'Active assignments';
+
+  @override
+  String get traderDeskPayout => 'Confirmed Household payouts';
+
+  @override
+  String get traderDeskMaterial => 'Material';
+
+  @override
+  String get traderDeskWeekly => 'Weekly collections';
+
+  @override
+  String get traderDeskMonthly => 'Monthly collections';
+
+  @override
+  String get traderDeskWelcome =>
+      'Plan collections, review verified market rates and coordinate your team.';
+
+  @override
+  String get traderDeskCodeCopied => 'Invitation code copied';
+
+  @override
+  String get inventoryTitle => 'Scrap Inventory';
+
+  @override
+  String get inventoryMonitor => 'Inventory Monitoring';
+
+  @override
+  String get inventoryStock => 'Stock overview';
+
+  @override
+  String get inventoryAwaiting => 'Awaiting receipt';
+
+  @override
+  String get inventoryIn => 'Stock in';
+
+  @override
+  String get inventoryOut => 'Stock out';
+
+  @override
+  String get inventoryAdjust => 'Adjustments';
+
+  @override
+  String get inventoryQuantity => 'Quantity (kg)';
+
+  @override
+  String get inventorySale => 'External sale';
+
+  @override
+  String get inventoryTransfer => 'Transfer';
+
+  @override
+  String get inventoryHandover => 'Recycling handover';
+
+  @override
+  String get inventoryAdd => 'Increase';
+
+  @override
+  String get inventoryRemove => 'Decrease';
+
+  @override
+  String get inventoryEstimate => 'Estimated resale value';
+
+  @override
+  String get inventoryProcurement => 'Procurement-reference value';
+
+  @override
+  String get inventoryReconcile => 'Requires reconciliation';
+
+  @override
+  String get inventoryCoverageRequest => 'Request service coverage';
+
+  @override
+  String get inventoryLocalityDemand =>
+      'Locality demand · requests per locality';
+
+  @override
+  String get inventorySelectedDate => 'Movement date';
+
+  @override
+  String get inventoryReference => 'Destination or source reference';
+
+  @override
+  String get inventoryTrends => 'Stock movement trends';
+
+  @override
+  String get traderDemandGrid =>
+      'Eligible pickup requests per approximately 1 km cell';
+
+  @override
+  String get traderLegacyCoverage =>
+      'This legacy Trader profile has no approved service coverage. Check the missing localities and materials in Business Profile.';
+
+  @override
+  String get collectorHistory => 'History';
+
+  @override
+  String get collectorEmpty => 'No pickups assigned yet.';
+
+  @override
+  String get collectorCall => 'Call Household';
+
+  @override
+  String get collectorDirections => 'Get Directions';
+
+  @override
+  String get collectorCollect => 'Collect Scrap';
+
+  @override
+  String get collectorComplete => 'Complete Collection';
+
+  @override
+  String get collectorSubmitted =>
+      'Collection submitted. Waiting for Household confirmation.';
+
+  @override
+  String get collectorConflict =>
+      'This pickup was already processed. Go back and refresh.';
+
+  @override
+  String get collectorConfirmed => 'Confirmed';
+
+  @override
+  String get collectorReceiptRecorded => 'Trader receipt recorded';
 }

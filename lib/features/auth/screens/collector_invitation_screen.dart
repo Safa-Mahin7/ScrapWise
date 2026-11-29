@@ -1,13 +1,19 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_constants.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/widgets/sw_button.dart';
 import '../../../core/widgets/sw_text_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../widgets/auth_components.dart';
 
 class CollectorInvitationScreen extends StatefulWidget {
-  const CollectorInvitationScreen({super.key});
+  const CollectorInvitationScreen({super.key, this.trader = false, this.dio});
+
+  final bool trader;
+  final Dio? dio;
 
   @override
   State<CollectorInvitationScreen> createState() =>
@@ -15,102 +21,154 @@ class CollectorInvitationScreen extends StatefulWidget {
 }
 
 class _CollectorInvitationScreenState extends State<CollectorInvitationScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _invitationController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _mobileController = TextEditingController();
-  final _passwordController = TextEditingController();
-  String? _errorMessage;
+  final _form = GlobalKey<FormState>();
+  final _token = TextEditingController();
+  final _mobile = TextEditingController();
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  bool _requested = false;
+  bool _working = false;
+  bool _complete = false;
+  String? _error;
 
   @override
   void dispose() {
-    _invitationController.dispose();
-    _nameController.dispose();
-    _mobileController.dispose();
-    _passwordController.dispose();
+    for (final controller in [_token, _mobile, _code, _password]) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  void _activate() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() async {
+    if (_working || !(_form.currentState?.validate() ?? false)) return;
+    final strings = AppLocalizations.of(context);
     setState(() {
-      _errorMessage =
-          AppLocalizations.of(context).collectorInvitationRequiredNote;
+      _working = true;
+      _error = null;
     });
+    final role = widget.trader ? 'trader' : 'collector';
+    try {
+      await (widget.dio ?? ApiClient.instance.dio).post<void>(
+        '/api/auth/$role/activate${_requested ? '' : '/request-otp'}',
+        data: {
+          'mobile': _mobile.text.trim(),
+          'invitation_token': _token.text.trim(),
+          if (_requested) ...{
+            'code': _code.text.trim(),
+            'password': _password.text
+          },
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _complete = _requested;
+        _requested = true;
+        if (_complete) {
+          _token.clear();
+          _code.clear();
+          _password.clear();
+        }
+      });
+    } on DioException catch (error) {
+      if (mounted) {
+        setState(() => _error = switch (error.response?.statusCode) {
+              400 || 409 || 422 => strings.invitationCheckFailed,
+              429 => strings.invitationWait,
+              _ => strings.adminFailure,
+            });
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AppLocalizations.of(context);
     return AuthScreenShell(
-      title: l10n.collectorInvitationTitle,
-      subtitle: l10n.collectorInvitationHelp,
+      title: widget.trader
+          ? strings.traderInvitationTitle
+          : strings.collectorInvitationTitle,
+      subtitle:
+          _complete ? strings.invitationActivated : strings.invitationSteps,
       onBack: () => context.go(AppConstants.routeLogin),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SwTextField(
-              controller: _invitationController,
-              label: l10n.invitationCode,
-              prefixIcon: Icons.mail_outline_rounded,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l10n.invitationCodeRequired
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            SwTextField(
-              controller: _nameController,
-              label: l10n.fullName,
-              hint: l10n.nameHint,
-              prefixIcon: Icons.person_outline_rounded,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l10n.nameRequired
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            SwTextField(
-              controller: _mobileController,
-              label: l10n.mobileNumber,
-              hint: l10n.mobileHint,
-              keyboardType: TextInputType.phone,
-              prefixIcon: Icons.phone_android_rounded,
-              inputFormatters: mobileInputFormatters,
-              validator: (value) => validateMobileNumber(
-                value,
-                l10n.mobileRequired,
-                l10n.mobileInvalid,
+      child: _complete
+          ? SwButton(
+              label: strings.signIn,
+              onPressed: () => context.go(AppConstants.routeLogin))
+          : Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwTextField(
+                    controller: _token,
+                    label: strings.invitationCode,
+                    obscureText: true,
+                    showPasswordLabel: strings.showPassword,
+                    hidePasswordLabel: strings.hidePassword,
+                    validator: (value) => (value?.trim().length ?? 0) < 20
+                        ? strings.invitationCodeRequired
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  SwTextField(
+                    controller: _mobile,
+                    label: strings.mobileNumber,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: mobileInputFormatters,
+                    validator: (value) => validateMobileNumber(
+                        value, strings.mobileRequired, strings.mobileInvalid),
+                  ),
+                  if (_requested) ...[
+                    const SizedBox(height: 16),
+                    SwTextField(
+                      controller: _code,
+                      label: strings.invitationOtp,
+                      keyboardType: TextInputType.number,
+                      validator: (value) =>
+                          RegExp(r'^\d{6}$').hasMatch(value?.trim() ?? '')
+                              ? null
+                              : strings.invitationOtp,
+                    ),
+                    const SizedBox(height: 16),
+                    SwTextField(
+                      controller: _password,
+                      label: strings.password,
+                      obscureText: true,
+                      showPasswordLabel: strings.showPassword,
+                      hidePasswordLabel: strings.hidePassword,
+                      validator: (value) => (value?.length ?? 0) < 10
+                          ? strings.passwordTooShort
+                          : null,
+                    ),
+                    TextButton(
+                      onPressed: _working
+                          ? null
+                          : () => setState(() {
+                                _requested = false;
+                                _code.clear();
+                                _password.clear();
+                              }),
+                      child: Text(strings.invitationRequestOtp),
+                    ),
+                  ],
+                  if (_error case final error?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: AuthNotice(message: error, isError: true),
+                    ),
+                  const SizedBox(height: 20),
+                  SwButton(
+                    label: _requested
+                        ? strings.activateInvitation
+                        : strings.invitationRequestOtp,
+                    isLoading: _working,
+                    onPressed: _submit,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            SwTextField(
-              controller: _passwordController,
-              label: l10n.password,
-              hint: l10n.passwordCreateHint,
-              obscureText: true,
-              showPasswordLabel: l10n.showPassword,
-              hidePasswordLabel: l10n.hidePassword,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return l10n.passwordRequired;
-                }
-                if (value.length < 10) return l10n.passwordTooShort;
-                return null;
-              },
-            ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 16),
-              AuthNotice(message: _errorMessage!, isError: true),
-            ],
-            const SizedBox(height: 20),
-            SwButton(
-              label: l10n.activateInvitation,
-              onPressed: _activate,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

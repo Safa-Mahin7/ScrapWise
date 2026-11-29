@@ -79,7 +79,14 @@ class FakeCollection:
                 if not any(self._match(document, clause) for clause in expected):
                     return False
                 continue
+            exists = key in document
             current = document.get(key)
+            if key == 'materials.0':
+                exists = bool(document.get('materials'))
+            if isinstance(expected, dict) and '$not' in expected:
+                unsupported = expected['$not']['$elemMatch']['$nin']
+                if any(item not in unsupported for item in (current or [])):
+                    return False
             if isinstance(expected, dict):
                 for op, bound in expected.items():
                     if op == '$gt' and (current is None or current <= bound):
@@ -92,7 +99,7 @@ class FakeCollection:
                         return False
                     if op == '$in' and current not in bound:
                         return False
-                    if op == '$exists' and (key in document) is not bound:
+                    if op == '$exists' and exists is not bound:
                         return False
             elif isinstance(current, list) and not isinstance(expected, list):
                 if expected not in current:
@@ -168,6 +175,8 @@ class FakeCollection:
             for item in self.items:
                 if self._match(item, query):
                     item.update(deepcopy(update.get('$set', {})))
+                    for field, value in update.get('$push', {}).items():
+                        item.setdefault(field, []).append(deepcopy(value))
                     return SimpleNamespace(matched_count=1)
         return SimpleNamespace(matched_count=0)
 
@@ -247,6 +256,7 @@ def issue_test_session(
     *,
     invited_by_user_id=None,
     permissions=None,
+    verified_service_profile=True,
 ):
     db['users'].insert_one({
         'user_id': user_id,
@@ -256,6 +266,11 @@ def issue_test_session(
         'status': 'active',
         'phone_verified': True,
         'permissions': permissions or [],
+        **({
+            'service_profile_verified': verified_service_profile,
+            'service_localities': ['cowl_bazar'],
+            'supported_materials': ['newspaper'],
+        } if role == 'trader' else {}),
         **(
             {'invited_by_user_id': invited_by_user_id}
             if invited_by_user_id is not None
@@ -935,3 +950,17 @@ def test_transaction_index_preflight_dry_run_and_explicit_apply():
             'transaction_id': 'transaction-2',
             'request_id': 'pickup-1',
         })
+
+
+
+def test_unverified_trader_cannot_assign_unclaimed_pickup(environment):
+    trader = issue_test_session('trader', 'trader-1', verified_service_profile=False)
+    issue_test_session('collector', 'collector-1', invited_by_user_id='trader-1')
+    seed_pickup('pickup-1', 'household-1')
+    response = environment.post(
+        '/api/pickups/pickup-1/assignment',
+        headers=bearer(trader),
+        json={'collector_id': 'collector-1'},
+    )
+    assert response.status_code == 403
+    assert 'assigned_collector_id' not in db['pickup_requests'].find_one({'request_id': 'pickup-1'})

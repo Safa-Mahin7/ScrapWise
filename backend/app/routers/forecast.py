@@ -58,6 +58,9 @@ def get_all_forecasts():
         "data_source": "synthetic_prototype",
         "forecast_type": "demo_forecast",
         "localities": summaries.to_dict(orient="records"),
+        "materials": df.groupby(
+            ["material_type", "forecast_week_start", "forecast_week_end"], as_index=False,
+        )["predicted_collection_kg_next_7_days"].sum().round(2).to_dict(orient="records"),
     }
 
 

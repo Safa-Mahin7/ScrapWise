@@ -22,6 +22,7 @@ class AppConstants {
   static const String routeForgotPassword = '/forgot-password';
   static const String routeOtpVerification = '/otp/:purpose';
   static const String routeNewPassword = '/new-password';
+  static const String routeTraderInvitation = '/trader-invitation';
   static const String routeCollectorInvitation = '/collector-invitation';
   static const String routeTraderApplication = '/trader-application';
   static const String routeTraderApplicationStatus =

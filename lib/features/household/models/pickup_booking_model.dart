@@ -22,6 +22,12 @@ class PickupBookingRequest {
   final String? address;
   final String? notes;
 
+  String get _collectionNotes => [address, notes]
+      .whereType<String>()
+      .map((value) => value.trim())
+      .where((value) => value.isNotEmpty)
+      .join('\n');
+
   Map<String, dynamic> toJson() => {
         'household_id': householdId,
         'locality_id': localityId,
@@ -31,7 +37,7 @@ class PickupBookingRequest {
             '${preferredDate.year.toString().padLeft(4, '0')}-${preferredDate.month.toString().padLeft(2, '0')}-${preferredDate.day.toString().padLeft(2, '0')}',
         'preferred_time_slot': preferredTimeSlot,
         'materials': materials,
-        if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
+        if (_collectionNotes.isNotEmpty) 'notes': _collectionNotes,
       };
 }
 
@@ -48,6 +54,8 @@ class PickupBookingResponse {
     required this.status,
     this.notes,
     this.createdAt,
+    this.assignedCollectorId,
+    this.assignedAt,
   });
 
   factory PickupBookingResponse.fromJson(Map<String, dynamic> json) {
@@ -55,10 +63,11 @@ class PickupBookingResponse {
       requestId: json['request_id'] as String? ?? '',
       householdId: json['household_id'] as String? ?? '',
       localityId: json['locality_id'] as String? ?? '',
-      latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
-      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      latitude: (json['latitude'] as num?)?.toDouble() ?? double.nan,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? double.nan,
       preferredDate: json['preferred_date'] != null
-          ? DateTime.tryParse(json['preferred_date'] as String) ?? DateTime.now()
+          ? DateTime.tryParse(json['preferred_date'] as String) ??
+              DateTime.now()
           : DateTime.now(),
       preferredTimeSlot: json['preferred_time_slot'] as String? ?? 'morning',
       materials: (json['materials'] as List<dynamic>?)
@@ -67,6 +76,8 @@ class PickupBookingResponse {
           [],
       status: json['status'] as String? ?? 'pending',
       notes: json['notes'] as String?,
+      assignedAt: DateTime.tryParse(json['assigned_at']?.toString() ?? ''),
+      assignedCollectorId: json['assigned_collector_id'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)
           : null,
@@ -84,4 +95,8 @@ class PickupBookingResponse {
   final String status;
   final String? notes;
   final DateTime? createdAt;
+  final String? assignedCollectorId;
+  final DateTime? assignedAt;
+
+  bool get hasCoordinates => latitude.abs() <= 90 && longitude.abs() <= 180;
 }

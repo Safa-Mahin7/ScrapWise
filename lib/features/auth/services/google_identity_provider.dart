@@ -27,6 +27,7 @@ class OfficialGoogleIdentityProvider implements GoogleIdentityProvider {
       StreamController<String>.broadcast();
   final StreamController<Object> _errorController =
       StreamController<Object>.broadcast();
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _authSubscription;
   Future<void>? _initialization;
 
   @override
@@ -36,24 +37,32 @@ class OfficialGoogleIdentityProvider implements GoogleIdentityProvider {
   Stream<Object> get errors => _errorController.stream;
 
   @override
-  Future<void> initialize() => _initialization ??= _initialize();
-
-  Future<void> _initialize() async {
+  Future<void> initialize() {
     const clientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
     if (clientId.isEmpty) {
-      throw const GoogleIdentityConfigurationException();
+      return Future<void>.error(const GoogleIdentityConfigurationException());
     }
+    return _initialization ??= _initialize(clientId);
+  }
 
-    await _googleSignIn.initialize(
-      clientId: kIsWeb ? clientId : null,
-      serverClientId: kIsWeb ? null : clientId,
-    );
-    _googleSignIn.authenticationEvents.listen(
+  Future<void> _initialize(String clientId) async {
+    _authSubscription ??= _googleSignIn.authenticationEvents.listen(
       _handleAuthenticationEvent,
       onError: (Object error, StackTrace stackTrace) {
         _errorController.add(error);
       },
     );
+    try {
+      await _googleSignIn.initialize(
+        clientId: kIsWeb ? clientId : null,
+        serverClientId: kIsWeb ? null : clientId,
+      );
+    } catch (_) {
+      _initialization = null;
+      await _authSubscription?.cancel();
+      _authSubscription = null;
+      rethrow;
+    }
   }
 
   void _handleAuthenticationEvent(GoogleSignInAuthenticationEvent event) {

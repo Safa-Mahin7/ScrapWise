@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Standard scrap material identifiers accepted by ScrapWise backend.
 enum ScrapMaterialCategory {
@@ -112,3 +113,21 @@ class ScrapMaterial {
     ),
   ];
 }
+
+String bookingCategoryLabel(
+        AppLocalizations s, ScrapMaterialCategory category) =>
+    switch (category) {
+      ScrapMaterialCategory.paper => s.priceCategoryPaper,
+      ScrapMaterialCategory.plastic => s.priceCategoryPlastic,
+      ScrapMaterialCategory.metal => s.priceCategoryMetal,
+      ScrapMaterialCategory.glass => s.priceCategoryGlass,
+      ScrapMaterialCategory.textile => s.priceCategoryTextile,
+      ScrapMaterialCategory.other => s.priceCategoryOther,
+    };
+
+String bookingMaterialLabel(String id) =>
+    ScrapMaterial.standardMaterials
+        .where((material) => material.id.toLowerCase() == id.toLowerCase())
+        .firstOrNull
+        ?.name ??
+    id;

@@ -90,13 +90,29 @@ class HouseholdApiService {
     }
   }
 
-  /// Fetch household-specific personal pickup history.
-  /// STRICT SECURITY RULE: We do NOT query global /api/pickups/pending!
-  /// A dedicated account-scoped endpoint is required.
   Future<List<PickupBookingResponse>> fetchPersonalPickups() async {
-    // The account-scoped endpoint (e.g. /api/pickups/my) is pending backend integration.
-    // Return empty list so UI presents truthful state.
-    return const [];
+    final response = await _dio.get<List<dynamic>>('/api/pickups/my');
+    return response.data!
+        .cast<Map<String, dynamic>>()
+        .map(PickupBookingResponse.fromJson)
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchTransactions() async {
+    final response = await _dio.get<List<dynamic>>('/api/transactions/my');
+    return response.data!.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> decideTransaction({
+    required String transactionId,
+    required String householdId,
+    required bool confirm,
+  }) async {
+    final action = confirm ? 'confirm' : 'dispute';
+    await _dio.post<void>(
+      '/api/transactions/${Uri.encodeComponent(transactionId)}/$action',
+      data: {'household_id': householdId},
+    );
   }
 
   /// Submit E-waste device image for assessment.
@@ -143,11 +159,35 @@ class HouseholdApiService {
     }
   }
 
-  /// Fetch verified price board observations.
-  /// Returns empty list if no server data source exists.
   Future<List<ScrapPriceItem>> fetchPriceBoard() async {
-    // There is no /api/prices endpoint in the current backend.
-    // Return empty list to prevent fabricating live prices.
-    return const [];
+    final response =
+        await _dio.get<Map<String, dynamic>>('/api/prices/published');
+    return (response.data!['prices'] as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .map(ScrapPriceItem.fromJson)
+        .toList();
+  }
+
+  Future<double?> fetchPreviousPrice(ScrapPriceItem current) async {
+    final effective = DateTime.tryParse(current.effectiveDate);
+    if (effective == null) return null;
+    final previousDay =
+        DateTime.utc(effective.year, effective.month, effective.day)
+            .subtract(const Duration(days: 1));
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/prices/history',
+      queryParameters: {
+        'material_id': current.materialId,
+        'locality_id': current.locality.replaceAll(' ', '_'),
+        'quality_grade': current.qualityGrade.replaceAll(' ', '_'),
+        'market_stage': 'household_buying',
+        'end_date': previousDay.toIso8601String().split('T').first,
+        'limit': 1,
+      },
+    );
+    final items = response.data?['items'];
+    if (items is! List || items.isEmpty || items.first is! Map) return null;
+    final rate = (items.first as Map)['rate_per_kg'];
+    return rate is num && rate.isFinite && rate > 0 ? rate.toDouble() : null;
   }
 }

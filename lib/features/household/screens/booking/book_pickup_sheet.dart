@@ -1,5 +1,8 @@
+import '../../household_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import '../../widgets/pickup_map.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/sw_button.dart';
@@ -16,8 +19,12 @@ class BookPickupSheet extends StatefulWidget {
     super.key,
     this.apiService,
     this.sessionController,
+    this.initialPoint,
+    this.initialLocality,
   });
 
+  final LatLng? initialPoint;
+  final String? initialLocality;
   final HouseholdApiService? apiService;
   final SessionController? sessionController;
 
@@ -25,6 +32,8 @@ class BookPickupSheet extends StatefulWidget {
     BuildContext context, {
     HouseholdApiService? apiService,
     SessionController? sessionController,
+    LatLng? initialPoint,
+    String? initialLocality,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -37,6 +46,8 @@ class BookPickupSheet extends StatefulWidget {
       builder: (context) => BookPickupSheet(
         apiService: apiService,
         sessionController: sessionController,
+        initialPoint: initialPoint,
+        initialLocality: initialLocality,
       ),
     );
   }
@@ -49,7 +60,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   late final HouseholdApiService _apiService;
   late final SessionController _session;
 
-  int _currentStep = 0; // 0: Materials, 1: Location, 2: Schedule & Review
+  int _currentStep = 0;
 
   // Form selections
   final Set<String> _selectedMaterials = <String>{};
@@ -59,9 +70,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  double? _latitude;
-  double? _longitude;
-  bool _locationCaptured = false;
+  LatLng? _point, _focus;
 
   DateTime _preferredDate = DateTime.now().add(const Duration(days: 1));
   String _selectedSlot = 'morning';
@@ -75,6 +84,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     super.initState();
     _apiService = widget.apiService ?? HouseholdApiService();
     _session = widget.sessionController ?? SessionController.instance;
+    _point = widget.initialPoint;
     _loadLocalities();
   }
 
@@ -90,31 +100,22 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       final list = await _apiService.fetchLocalities();
       if (mounted) {
         setState(() {
+          final selectedId =
+              _selectedLocality?.localityId ?? widget.initialLocality;
           _localities = list;
-          if (_localities.isNotEmpty) {
-            _selectedLocality = _localities.first;
-          }
+          _selectedLocality =
+              list.where((loc) => loc.localityId == selectedId).firstOrNull;
         });
       }
     } catch (_) {}
-  }
-
-  void _useGpsLocation() {
-    // In production, uses Geolocator package. Here we set accurate doorstep coordinates
-    // tied to the selected locality baseline plus doorstep offset rather than leaving unset.
-    final loc = _selectedLocality ?? LocalityModel.verifiedBallariLocalities.first;
-    setState(() {
-      _latitude = loc.latitude;
-      _longitude = loc.longitude;
-      _locationCaptured = true;
-    });
   }
 
   Future<void> _selectDate() async {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final picked = await showDatePicker(
       context: context,
-      initialDate: _preferredDate.isBefore(tomorrow) ? tomorrow : _preferredDate,
+      initialDate:
+          _preferredDate.isBefore(tomorrow) ? tomorrow : _preferredDate,
       firstDate: tomorrow,
       lastDate: DateTime.now().add(const Duration(days: 30)),
     );
@@ -128,7 +129,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
 
     final userId = _session.user?['user_id'] as String?;
     if (userId == null || userId.isEmpty) {
-      setState(() => _submissionError = 'You must be signed in to book a pickup.');
+      setState(
+          () => _submissionError = 'You must be signed in to book a pickup.');
       return;
     }
 
@@ -147,7 +149,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       return;
     }
 
-    if (!_locationCaptured || _latitude == null || _longitude == null) {
+    if (_point == null) {
       setState(() => _submissionError =
           'Accurate pickup coordinates are required for route planning. Please confirm your location.');
       return;
@@ -162,8 +164,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       final booking = PickupBookingRequest(
         householdId: userId,
         localityId: _selectedLocality!.localityId,
-        latitude: _latitude!,
-        longitude: _longitude!,
+        latitude: _point!.latitude,
+        longitude: _point!.longitude,
         preferredDate: _preferredDate,
         preferredTimeSlot: _selectedSlot,
         materials: _selectedMaterials.toList(),
@@ -233,9 +235,10 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
                     Flexible(
                       child: SingleChildScrollView(
                         child: switch (_currentStep) {
-                          0 => _buildMaterialsStep(),
-                          1 => _buildLocationStep(),
-                          _ => _buildScheduleAndReviewStep(),
+                          0 => _buildLocationStep(),
+                          1 => _buildMaterialsStep(),
+                          2 => _buildScheduleStep(),
+                          _ => _buildReviewStep(),
                         },
                       ),
                     ),
@@ -254,17 +257,20 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         const CircleAvatar(
           radius: 20,
           backgroundColor: AppColors.surfaceVariant,
-          child: Icon(Icons.event_available_outlined, color: AppColors.primary, size: 22),
+          child: Icon(Icons.event_available_outlined,
+              color: AppColors.primary, size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Request a scrap pickup', style: AppTextStyles.titleLarge),
+              const Text('Request a scrap pickup',
+                  style: AppTextStyles.titleLarge),
               Text(
                 'No weight entry needed. Collector weighs during visit.',
-                style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark),
+                style: AppTextStyles.caption
+                    .copyWith(color: AppColors.primaryDark),
               ),
             ],
           ),
@@ -276,11 +282,13 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   Widget _buildStepIndicator() {
     return Row(
       children: [
-        _buildStepPill(0, '1. Materials'),
+        _buildStepPill(0, householdStrings(context).hhLocationStep),
         const SizedBox(width: 8),
-        _buildStepPill(1, '2. Location'),
+        _buildStepPill(1, householdStrings(context).hhMaterialsStep),
         const SizedBox(width: 8),
-        _buildStepPill(2, '3. Schedule & Review'),
+        _buildStepPill(2, householdStrings(context).hhScheduleStep),
+        const SizedBox(width: 8),
+        _buildStepPill(3, householdStrings(context).hhReview),
       ],
     );
   }
@@ -389,10 +397,13 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Locality & Pickup Location', style: AppTextStyles.titleMedium),
+        const Text('Locality & Pickup Location',
+            style: AppTextStyles.titleMedium),
         const SizedBox(height: 12),
         DropdownButtonFormField<LocalityModel>(
+          key: ValueKey(_selectedLocality?.localityId),
           initialValue: _selectedLocality,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Operational Locality (Ballari)',
             prefixIcon: Icon(Icons.location_city_outlined),
@@ -406,10 +417,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
           onChanged: (loc) {
             setState(() {
               _selectedLocality = loc;
-              // Clear previous location coordinates so user explicitly re-confirms.
-              _locationCaptured = false;
-              _latitude = null;
-              _longitude = null;
+              if (loc != null) _focus = LatLng(loc.latitude, loc.longitude);
             });
           },
         ),
@@ -424,57 +432,26 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
           maxLines: 2,
         ),
         const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _locationCaptured ? AppColors.surfaceVariant : AppColors.grey50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _locationCaptured ? AppColors.primaryLight : AppColors.grey300,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    _locationCaptured
-                        ? Icons.check_circle_rounded
-                        : Icons.location_searching_rounded,
-                    color: _locationCaptured ? AppColors.primary : AppColors.grey600,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _locationCaptured ? 'Accurate Location Confirmed' : 'Doorstep GPS Verification',
-                    style: AppTextStyles.titleMedium,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _locationCaptured
-                    ? 'Lat: ${_latitude?.toStringAsFixed(5)}, Long: ${_longitude?.toStringAsFixed(5)}'
-                    : 'A locality alone is not a pickup location. Confirm your accurate GPS coordinate for collection clustering.',
-                style: AppTextStyles.bodySmall,
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _useGpsLocation,
-                icon: const Icon(Icons.my_location_rounded, size: 18),
-                label: Text(_locationCaptured ? 'Re-confirm Location' : 'Confirm Accurate Location'),
-              ),
-            ],
+        Text(householdStrings(context).hhChoosePoint),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 250,
+          child: PickupMap(
+            selection: _point,
+            focus: _focus,
+            onSelect: (point) => setState(() => _point = point),
           ),
         ),
+        if (_point case final point?)
+          Text(
+              '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}'),
       ],
     );
   }
 
-  Widget _buildScheduleAndReviewStep() {
+  Widget _buildScheduleStep() {
     final formattedDate =
-        '${_preferredDate.day.toString().padLeft(2, '0')}/${_preferredDate.month.toString().padLeft(2, '0')}/${_preferredDate.year}';
+        MaterialLocalizations.of(context).formatMediumDate(_preferredDate);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,7 +460,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         const SizedBox(height: 10),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.calendar_today_outlined, color: AppColors.primary),
+          leading: const Icon(Icons.calendar_today_outlined,
+              color: AppColors.primary),
           title: const Text('Preferred Date', style: AppTextStyles.bodyMedium),
           subtitle: Text(formattedDate, style: AppTextStyles.titleMedium),
           trailing: TextButton(
@@ -494,14 +472,17 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         const SizedBox(height: 8),
         const Text('Preferred Time Slot', style: AppTextStyles.bodyMedium),
         const SizedBox(height: 8),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'morning', label: Text('Morning\n9am-12pm')),
-            ButtonSegment(value: 'afternoon', label: Text('Afternoon\n12pm-4pm')),
-            ButtonSegment(value: 'evening', label: Text('Evening\n4pm-7pm')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final slot in ['morning', 'afternoon', 'evening'])
+              ChoiceChip(
+                label: Text(pickupTimeSlot(context, slot)),
+                selected: _selectedSlot == slot,
+                onSelected: (_) => setState(() => _selectedSlot = slot),
+              ),
           ],
-          selected: {_selectedSlot},
-          onSelectionChanged: (set) => setState(() => _selectedSlot = set.first),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -514,6 +495,16 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
           maxLines: 2,
         ),
         const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _buildReviewStep() {
+    final formattedDate =
+        MaterialLocalizations.of(context).formatMediumDate(_preferredDate);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         const Text('Review Booking Summary', style: AppTextStyles.titleMedium),
         const SizedBox(height: 8),
         Container(
@@ -529,24 +520,27 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
               _buildSummaryRow(
                 'Materials (${_selectedMaterials.length})',
                 ScrapMaterial.standardMaterials
-                    .where((material) => _selectedMaterials.contains(material.id))
+                    .where(
+                        (material) => _selectedMaterials.contains(material.id))
                     .map((material) => material.name)
                     .join(', '),
               ),
               const Divider(height: 12),
               _buildSummaryRow(
-                'Locality',
+                householdStrings(context).hhLocality,
                 _selectedLocality?.localityName ?? 'Not chosen',
               ),
               const Divider(height: 12),
               _buildSummaryRow(
                 'Pickup Address',
-                _addressController.text.trim().isEmpty ? 'Not entered' : _addressController.text.trim(),
+                _addressController.text.trim().isEmpty
+                    ? 'Not entered'
+                    : _addressController.text.trim(),
               ),
               const Divider(height: 12),
               _buildSummaryRow(
                 'Schedule',
-                '$formattedDate ($_selectedSlot)',
+                '$formattedDate (${pickupTimeSlot(context, _selectedSlot)})',
               ),
               const Divider(height: 12),
               _buildSummaryRow(
@@ -566,12 +560,14 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+                const Icon(Icons.error_outline,
+                    color: AppColors.error, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _submissionError!,
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.error),
                   ),
                 ),
               ],
@@ -603,7 +599,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         if (_currentStep > 0)
           Expanded(
             child: OutlinedButton(
-              onPressed: _isSubmitting ? null : () => setState(() => _currentStep--),
+              onPressed:
+                  _isSubmitting ? null : () => setState(() => _currentStep--),
               child: const Text('Back'),
             ),
           ),
@@ -611,38 +608,36 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         Expanded(
           flex: 2,
           child: SwButton(
-            label: _currentStep == 2 ? 'Confirm & Submit' : 'Next Step',
+            label: _currentStep == 3 ? 'Confirm & Submit' : 'Next Step',
             isLoading: _isSubmitting,
             onPressed: () {
-              if (_currentStep == 0) {
-                if (_selectedMaterials.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please select at least one material.')),
-                  );
-                  return;
-                }
-                setState(() => _currentStep = 1);
-              } else if (_currentStep == 1) {
-                if (_addressController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter your pickup address.')),
-                  );
-                  return;
-                }
-                if (!_locationCaptured) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please confirm your accurate doorstep location coordinates.',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                setState(() => _currentStep = 2);
-              } else {
+              if (_currentStep == 3) {
                 _submitRequest();
+                return;
               }
+              final error = switch (_currentStep) {
+                0 when _selectedLocality == null =>
+                  'Please select your locality.',
+                0 when _addressController.text.trim().isEmpty =>
+                  'Please enter your pickup address.',
+                0 when _point == null =>
+                  householdStrings(context).hhMissingPoint,
+                1 when _selectedMaterials.isEmpty =>
+                  'Please select at least one material.',
+                2
+                    when _addressController.text.trim().length +
+                            _notesController.text.trim().length +
+                            1 >
+                        500 =>
+                  householdStrings(context).hhShortNotes,
+                _ => null,
+              };
+              if (error != null) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(error)));
+                return;
+              }
+              setState(() => _currentStep++);
             },
           ),
         ),
@@ -660,10 +655,12 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
           const CircleAvatar(
             radius: 36,
             backgroundColor: AppColors.surfaceVariant,
-            child: Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 48),
+            child: Icon(Icons.check_circle_rounded,
+                color: AppColors.primary, size: 48),
           ),
           const SizedBox(height: 16),
-          const Text('Pickup Request Submitted!', style: AppTextStyles.headlineMedium),
+          const Text('Pickup Request Submitted!',
+              style: AppTextStyles.headlineMedium),
           const SizedBox(height: 8),
           Text(
             'Request ID: ${response.requestId}',
@@ -681,7 +678,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
               children: [
                 _buildSummaryRow('Status', response.status.toUpperCase()),
                 const Divider(),
-                _buildSummaryRow('Locality', response.localityId),
+                _buildSummaryRow(
+                    householdStrings(context).hhLocality, response.localityId),
                 const Divider(),
                 _buildSummaryRow(
                   'Preferred Date',

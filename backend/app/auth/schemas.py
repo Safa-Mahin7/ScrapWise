@@ -1,7 +1,7 @@
 """Request/response contracts. The client never supplies its own account role."""
 import re
-from typing import Literal
-from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Annotated, Literal
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 
 def normalize_mobile(value: str) -> str:
@@ -78,11 +78,27 @@ class LogoutRequest(BaseModel):
 
 
 class InviteCollector(MobileRequest):
-    full_name: str = Field(min_length=2, max_length=120)
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+
+
+class AdminCollectorInvitation(InviteCollector):
+    trader_id: str = Field(min_length=1, max_length=128)
+
+
+class AdminTraderInvitation(InviteCollector):
+    business_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+    business_address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+
+    service_localities: list[Annotated[str, StringConstraints(min_length=1, max_length=64)]] = Field(min_length=1, max_length=100)
+    supported_materials: list[Annotated[str, StringConstraints(min_length=1, max_length=64)]] = Field(min_length=1, max_length=100)
+
+
+class TraderRejection(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class InvitationOtpRequest(MobileRequest):
-    invitation_token: str = Field(min_length=20)
+    invitation_token: str = Field(min_length=20, max_length=256)
 
 
 class CollectorActivation(InvitationOtpRequest):

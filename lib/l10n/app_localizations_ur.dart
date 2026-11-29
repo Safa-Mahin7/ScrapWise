@@ -459,4 +459,993 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get authServiceUnavailable =>
       'تصدیق کی سروس عارضی طور پر دستیاب نہیں۔ بعد میں دوبارہ کوشش کریں۔';
+
+  @override
+  String get hhLocation => 'پک اپ کا مقام';
+
+  @override
+  String get hhPinHelp =>
+      'علاقہ منتخب کریں، پھر اپنے گھر کے دروازے پر پن لگائیں۔';
+
+  @override
+  String get hhLocality => 'علاقہ';
+
+  @override
+  String get hhSchedule => 'پک اپ طے کریں';
+
+  @override
+  String get hhHousehold => 'گھر';
+
+  @override
+  String get hhBallari => 'بلاری، کرناٹک';
+
+  @override
+  String get hhCollection => 'کمیونٹی کلیکشن';
+
+  @override
+  String get hhCollectionHelp =>
+      'درخواستیں، صورت حال اور کلیکشن کی سابقہ تفصیل';
+
+  @override
+  String get hhEWaste => 'ای فضلے کا جائزہ';
+
+  @override
+  String get hhEWasteHelp => 'آلے کی تصاویر اور حالت کے سوالات';
+
+  @override
+  String get hhPrices => 'مقامی نرخ';
+
+  @override
+  String get hhPricesHelp => 'بلاری میں مواد کے نرخ';
+
+  @override
+  String get hhGuide => 'محفوظ ری سائیکلنگ کی رہنمائی';
+
+  @override
+  String get hhGuideHelp =>
+      'الیکٹرانک آلات کو محفوظ ری سائیکلنگ کے لیے تیار کریں';
+
+  @override
+  String get hhRecent => 'حالیہ سرگرمی';
+
+  @override
+  String get hhPickups => 'میرے پک اپ';
+
+  @override
+  String get hhNoPickups => 'ابھی کوئی پک اپ طے نہیں ہوا';
+
+  @override
+  String get hhPickupError => 'آپ کے پک اپ لوڈ نہیں ہو سکے۔';
+
+  @override
+  String get hhTransactionError => 'آپ کے لین دین لوڈ نہیں ہو سکے۔';
+
+  @override
+  String get hhTransactions => 'لین دین';
+
+  @override
+  String get hhRefresh => 'تازہ کریں';
+
+  @override
+  String get hhConfirm => 'لین دین کی تصدیق کریں';
+
+  @override
+  String get hhDispute => 'لین دین پر اعتراض کریں';
+
+  @override
+  String get hhShowMap => 'نقشے پر دکھائیں';
+
+  @override
+  String get hhZoomIn => 'زوم اِن';
+
+  @override
+  String get hhZoomOut => 'زوم آؤٹ';
+
+  @override
+  String get hhDeviceLocation => 'آلے کا مقام استعمال کریں';
+
+  @override
+  String get hhDeviceError =>
+      'آلے کا مقام دستیاب نہیں۔ نقشے پر جگہ منتخب کریں۔';
+
+  @override
+  String get hhChoosePoint => 'پک اپ کا مقام منتخب کریں';
+
+  @override
+  String get hhHome => 'ہوم';
+
+  @override
+  String get hhProfile => 'پروفائل';
+
+  @override
+  String get hhWaste => 'ای فضلہ';
+
+  @override
+  String get hhLanguage => 'زبان';
+
+  @override
+  String hhGreeting(String name) {
+    return 'سلام، $name';
+  }
+
+  @override
+  String get hhPending => 'زیر التوا';
+
+  @override
+  String get hhAssigned => 'کلیکٹر مقرر';
+
+  @override
+  String get hhAccepted => 'قبول شدہ';
+
+  @override
+  String get hhAwaiting => 'تصدیق کا انتظار';
+
+  @override
+  String get hhCompleted => 'مکمل';
+
+  @override
+  String get hhCancelled => 'منسوخ';
+
+  @override
+  String get hhDisputed => 'متنازع';
+
+  @override
+  String get hhDecisionError =>
+      'لین دین اپ ڈیٹ نہیں ہوا۔ تازہ کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get hhDataPrep => 'اپنا آلہ تیار کریں';
+
+  @override
+  String get hhBackup =>
+      'ضروری تصاویر اور فائلوں کا بیک اپ لیں۔ چیک کریں کہ بیک اپ کھلتا ہے۔';
+
+  @override
+  String get hhErase =>
+      'اکاؤنٹس سے سائن آؤٹ کریں، سم اور میموری کارڈ نکالیں اور ڈیٹا مٹانے کے لیے مینوفیکچرر کی ہدایات پر عمل کریں۔';
+
+  @override
+  String get hhShortNotes => 'پتا اور نوٹس ملا کر 500 حروف تک محدود رکھیں۔';
+
+  @override
+  String get hhImageError => 'تصویر منتخب کرنے کا اختیار نہیں کھل سکا۔';
+
+  @override
+  String get hhReview => 'جائزہ';
+
+  @override
+  String get hhScheduleStep => 'شیڈول';
+
+  @override
+  String get hhLocationStep => 'مقام';
+
+  @override
+  String get hhMaterialsStep => 'مواد';
+
+  @override
+  String get hhMissingPoint => 'نقشے پر اپنا پک اپ مقام منتخب کریں۔';
+
+  @override
+  String get hhPinCenter => 'نقشے کے بیچ میں پن لگائیں';
+
+  @override
+  String get hhChoosePhoto => 'آلے کی تصویر منتخب کریں';
+
+  @override
+  String hhDecisionTotal(String amount) {
+    return 'کل $amount';
+  }
+
+  @override
+  String get hhMorning => 'صبح';
+
+  @override
+  String get hhAfternoon => 'دوپہر';
+
+  @override
+  String get hhEvening => 'شام';
+
+  @override
+  String get hhHeroTitle => 'ری سائیکلنگ گھر سے شروع ہوتی ہے۔';
+
+  @override
+  String get hhHeroHelp =>
+      'گھر سے کباڑ اٹھانے کا وقت طے کریں یا پرانے الیکٹرانک آلات محفوظ طریقے سے حوالے کرنا سیکھیں۔';
+
+  @override
+  String get hhExplore => 'ScrapWise کی خدمات';
+
+  @override
+  String get hhActivity => 'میری سرگرمی';
+
+  @override
+  String get adminTitle => 'انتظامیہ';
+
+  @override
+  String get adminOverview => 'پلیٹ فارم کا جائزہ';
+
+  @override
+  String get adminUsers => 'صارفین';
+
+  @override
+  String get adminTraders => 'تاجر';
+
+  @override
+  String get adminCollectors => 'کلیکٹر';
+
+  @override
+  String get adminInvites => 'دعوت نامے';
+
+  @override
+  String get adminAccount => 'اکاؤنٹ اور سیکیورٹی';
+
+  @override
+  String get adminActive => 'فعال';
+
+  @override
+  String get adminApplications => 'منظوری کا انتظار';
+
+  @override
+  String get adminRejected => 'مسترد';
+
+  @override
+  String get adminSuspended => 'معطل';
+
+  @override
+  String get adminExpired => 'میعاد ختم';
+
+  @override
+  String get adminApprove => 'درخواست منظور کریں';
+
+  @override
+  String get adminReject => 'درخواست مسترد کریں';
+
+  @override
+  String get adminReason => 'مسترد کرنے کی وجہ';
+
+  @override
+  String get adminRegistered => 'رجسٹریشن کی تاریخ';
+
+  @override
+  String get adminTeam => 'تاجر کی ٹیم';
+
+  @override
+  String get adminDate => 'درخواست کی تاریخ';
+
+  @override
+  String get adminAssignedBy => 'مقرر کرنے والا';
+
+  @override
+  String get adminInvite => 'دعوت نامہ بنائیں';
+
+  @override
+  String get adminSelectTrader => 'فعال تاجر منتخب کریں';
+
+  @override
+  String get adminDeliver =>
+      'یہ ایک بار استعمال ہونے والا کوڈ مدعو شخص کو نجی طور پر دیں۔ اس کی مدت سات دن ہے۔';
+
+  @override
+  String get adminInviteConflict =>
+      'اکاؤنٹ یا دعوت پہلے سے موجود ہے، یا تاجر اہل نہیں ہے۔';
+
+  @override
+  String get adminFailure => 'درخواست مکمل نہ ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get adminSearch => 'نام یا موبائل سے تلاش کریں';
+
+  @override
+  String get adminAll => 'سب';
+
+  @override
+  String get adminEmpty => 'کوئی مماثل ریکارڈ نہیں';
+
+  @override
+  String get adminPrevious => 'پچھلا صفحہ';
+
+  @override
+  String get adminNext => 'اگلا صفحہ';
+
+  @override
+  String get adminHouseholds => 'رجسٹرڈ گھرانے';
+
+  @override
+  String get adminSignOut => 'سائن آؤٹ';
+
+  @override
+  String get traderInvitationTitle => 'تاجر کی دعوت فعال کریں';
+
+  @override
+  String get invitationSteps =>
+      'تصدیقی کوڈ کے لیے دعوتی کوڈ اور موبائل نمبر درج کریں۔';
+
+  @override
+  String get invitationRequestOtp => 'تصدیقی کوڈ طلب کریں';
+
+  @override
+  String get invitationOtp => 'موبائل تصدیقی کوڈ';
+
+  @override
+  String get invitationWait =>
+      'دوسرا تصدیقی کوڈ مانگنے یا آزمانے سے پہلے انتظار کریں۔';
+
+  @override
+  String get invitationCheckFailed =>
+      'اپنی تفصیلات، دعوت اور تصدیقی کوڈ چیک کریں۔';
+
+  @override
+  String get invitationActivated =>
+      'آپ کا اکاؤنٹ فعال ہے۔ موبائل نمبر اور پاس ورڈ سے سائن ان کریں۔';
+
+  @override
+  String get businessAddress => 'کاروباری پتہ';
+
+  @override
+  String get traderApplicationVerified =>
+      'موبائل کی تصدیق ہو گئی۔ آپ کی درخواست جائزے کی منتظر ہے۔';
+
+  @override
+  String get adminPickupOversight => 'پک اپ کی نگرانی';
+
+  @override
+  String get adminPendingPickups => 'زیر التوا پک اپ';
+
+  @override
+  String get adminPendingTransactions => 'تصدیق کی منتظر لین دین';
+
+  @override
+  String get adminActiveTraders => 'فعال تاجر';
+
+  @override
+  String get adminActiveCollectors => 'فعال کلیکٹر';
+
+  @override
+  String get priceIndicative =>
+      'یہ حوالہ نرخ ہیں۔ وزن کرتے وقت حتمی نرخ طے کریں۔';
+
+  @override
+  String get priceEmpty => 'تصدیق شدہ حوالہ نرخ دستیاب نہیں ہیں۔';
+
+  @override
+  String get priceTraderBuying => 'تاجر کی خرید';
+
+  @override
+  String get priceTraderSelling => 'تاجر کی فروخت';
+
+  @override
+  String get priceHouseholdBuying => 'گھریلو خرید کا حوالہ نرخ';
+
+  @override
+  String get priceStale => 'پچھلا دستیاب نرخ';
+
+  @override
+  String pricePerKg(String rate) {
+    return '₹$rate/کلو';
+  }
+
+  @override
+  String get priceManagement => 'روزانہ منڈی کے نرخ';
+
+  @override
+  String get priceRecord => 'منڈی کا نرخ درج کریں';
+
+  @override
+  String get priceGrade => 'معیار کا درجہ';
+
+  @override
+  String get priceMarket => 'منڈی یا علاقہ';
+
+  @override
+  String get priceSource => 'ذریعے کا نام';
+
+  @override
+  String get priceObserved => 'مشاہدے کا وقت (ISO 8601)';
+
+  @override
+  String get priceReason => 'وجہ';
+
+  @override
+  String get priceReports => 'نرخ کی رپورٹیں';
+
+  @override
+  String get priceHistory => 'نرخوں کی تاریخ';
+
+  @override
+  String get priceApprove => 'تصدیق کر کے شائع کریں';
+
+  @override
+  String get priceReject => 'رپورٹ مسترد کریں';
+
+  @override
+  String get priceCorrect => 'نرخ درست کریں';
+
+  @override
+  String get priceInvalid => 'درست قدر درج کریں';
+
+  @override
+  String get collectionOpportunities => 'اہل وصولیاں';
+
+  @override
+  String get collectionAssign => 'وصول کنندہ مقرر کریں';
+
+  @override
+  String get collectionLocalityPoints =>
+      'نقشے کے نشانات علاقے کے حوالہ مقامات دکھاتے ہیں۔';
+
+  @override
+  String get collectionWeigh => 'وصولی درج کریں';
+
+  @override
+  String get collectionWeight => 'ناپا گیا وزن (کلو)';
+
+  @override
+  String get collectionRate => 'فی کلو طے شدہ نرخ';
+
+  @override
+  String get collectionIntelligence => 'وصولی کا تجزیہ';
+
+  @override
+  String get collectionDemand => 'زیر التوا حقیقی طلب';
+
+  @override
+  String get collectionClusters => 'محفوظ DBSCAN گروہ';
+
+  @override
+  String get collectionDemo => 'نمونہ پیش گوئی — مصنوعی ڈیٹا';
+
+  @override
+  String get collectionAllSlots => 'تمام اوقات';
+
+  @override
+  String collectionWeightValue(String weight) {
+    return '$weight کلو';
+  }
+
+  @override
+  String get adminSuspendUser => 'اکاؤنٹ معطل کریں';
+
+  @override
+  String get adminReactivateUser => 'اکاؤنٹ دوبارہ فعال کریں';
+
+  @override
+  String get adminServiceProfile => 'تصدیق شدہ سروس پروفائل';
+
+  @override
+  String get platformRecoveryPartners => 'ای ویسٹ بازیابی کے شراکت دار';
+
+  @override
+  String get platformAudit => 'آڈٹ کی تاریخ';
+
+  @override
+  String get platformReports => 'وصولی کی رپورٹیں';
+
+  @override
+  String get platformDisplayName => 'ظاہری نام';
+
+  @override
+  String get platformCategory => 'زمرہ';
+
+  @override
+  String get platformNotes => 'نوٹس اور رہنمائی';
+
+  @override
+  String get platformAuthorization => 'اجازت کا حوالہ';
+
+  @override
+  String get platformRecycler => 'ری سائیکلر';
+
+  @override
+  String get platformRefurbisher => 'مرمت کار';
+
+  @override
+  String get platformCollectionCenter => 'وصولی کا مرکز';
+
+  @override
+  String get platformVerified => 'تصدیق شدہ';
+
+  @override
+  String get platformOutcomes => 'لین دین کے نتائج';
+
+  @override
+  String get platformAdd => 'شامل کریں';
+
+  @override
+  String platformDays(String days) {
+    return '$days دن';
+  }
+
+  @override
+  String get priceEvidence => 'ذریعے کا حوالہ (اختیاری)';
+
+  @override
+  String get collectionMapUnavailable => 'نقشے کی تصاویر دستیاب نہیں ہیں۔';
+
+  @override
+  String pricePublishedAt(String when) {
+    return '$when کو شائع ہوا';
+  }
+
+  @override
+  String get collectionForecastMapUnavailable =>
+      'ان نمونہ علاقوں کے لیے نقشے کی تہہ دستیاب نہیں ہے۔';
+
+  @override
+  String collectionDemandCount(String count) {
+    return '$count زیر التوا درخواستیں';
+  }
+
+  @override
+  String get collectionDemandLegend =>
+      'گہرے علاقے مزید زیر التوا وصولی کی درخواستیں دکھاتے ہیں۔';
+
+  @override
+  String collectionRefreshed(String when) {
+    return 'آخری تجدید $when';
+  }
+
+  @override
+  String get adminUserManagement => 'صارفین کا انتظام';
+
+  @override
+  String get adminTraderManagement => 'تاجروں کا انتظام';
+
+  @override
+  String get adminCollectorManagement => 'وصول کنندگان کا انتظام';
+
+  @override
+  String get adminPickupManagement => 'وصولی کی درخواستوں کا انتظام';
+
+  @override
+  String get adminMaterialManagement => 'مواد کا انتظام';
+
+  @override
+  String get adminLocalityManagement => 'علاقوں کا انتظام';
+
+  @override
+  String get adminEwasteManagement => 'ای ویسٹ کا انتظام';
+
+  @override
+  String get adminReportsAnalytics => 'رپورٹس اور تجزیات';
+
+  @override
+  String get adminModuleRestricted =>
+      'آپ کے اکاؤنٹ کو اس حصے کی اجازت نہیں ہے۔';
+
+  @override
+  String get adminPlatformUnavailable =>
+      'منسلک API میں پلیٹ فارم کی سہولتیں موجود نہیں ہیں۔ FastAPI ورژن اور API پتا دیکھیں۔';
+
+  @override
+  String get adminOpenPriceManagement => 'بازار کے نرخوں کا انتظام کریں';
+
+  @override
+  String get priceEffectiveDate =>
+      'مؤثر تاریخ منتخب کریں (طے شدہ: بلاری میں آج)';
+
+  @override
+  String priceEffectiveDateValue(String date) {
+    return 'مؤثر تاریخ: $date';
+  }
+
+  @override
+  String get collectionRunCluster => 'DBSCAN چلائیں';
+
+  @override
+  String get collectionRunClusterConfirm =>
+      'تمام اہل زیر التوا وصولیوں کو گروپ کر کے نیا نتیجہ محفوظ کریں؟';
+
+  @override
+  String get priceCategoryPaper => 'کاغذ';
+
+  @override
+  String get priceCategoryPlastic => 'پلاسٹک';
+
+  @override
+  String get priceCategoryMetal => 'دھات';
+
+  @override
+  String get priceCategoryGlass => 'شیشہ';
+
+  @override
+  String get priceCategoryTextile => 'کپڑا';
+
+  @override
+  String get priceCategoryOther => 'دیگر';
+
+  @override
+  String get priceReviewBatch => 'روزانہ قیمتوں کا جائزہ';
+
+  @override
+  String get pricePublishBatch => 'روزانہ قیمتیں شائع کریں';
+
+  @override
+  String get priceBatchPublished => 'روزانہ قیمتیں شائع ہو گئیں۔';
+
+  @override
+  String get priceBatchConflict =>
+      'قیمتیں بدل گئی ہیں۔ تازہ قیمتوں کا جائزہ لیں۔';
+
+  @override
+  String get priceDraft => 'غیر شائع شدہ تبدیلی';
+
+  @override
+  String get priceDiscard => 'تبدیلیاں رد کریں';
+
+  @override
+  String get priceAdvanced => 'قیمت کے اضافی اختیارات';
+
+  @override
+  String get priceStage => 'مارکیٹ کا مرحلہ';
+
+  @override
+  String get priceOnlyChanged => 'صرف بدلی ہوئی قیمتیں';
+
+  @override
+  String get priceUnavailable => 'شائع شدہ قیمت دستیاب نہیں';
+
+  @override
+  String pricePrevious(String rate) {
+    return 'پچھلی: $rate';
+  }
+
+  @override
+  String get priceMarketIntelligence => 'مارکیٹ کا تجزیہ';
+
+  @override
+  String get adminActivityLogs => 'سرگرمی کا ریکارڈ';
+
+  @override
+  String get intelForecast => 'پیش گوئی';
+
+  @override
+  String get intelNoise => 'DBSCAN شور';
+
+  @override
+  String get intelUnclustered => 'بغیر گروپ';
+
+  @override
+  String get intelEligible => 'نقشے پر دکھائی جا سکنے والی درخواستیں';
+
+  @override
+  String get intelInvalid => 'غلط محددات';
+
+  @override
+  String get intelGridLegend =>
+      'تقریباً 250 میٹر کی ہر خانہ میں زیر التوا درخواستیں';
+
+  @override
+  String get intelNoMappedDemand =>
+      'ان فلٹرز کے مطابق نقشے کے لیے کوئی زیر التوا درخواست نہیں۔';
+
+  @override
+  String get intelNoRun =>
+      'کوئی کلسٹر نتیجہ دستیاب نہیں۔ بغیر گروپ کے نقاط دکھائے گئے ہیں۔';
+
+  @override
+  String get intelNoEligible => 'اس انتخاب کے مطابق اہل نقشہ نقاط نہیں ہیں۔';
+
+  @override
+  String get intelNoCluster =>
+      'اس انتخاب میں کلسٹر نہیں۔ شور اور بغیر گروپ کی تعداد دیکھیں۔ گروپ کے لیے کافی قریب اور موزوں درخواستیں درکار ہیں۔';
+
+  @override
+  String get intelMaterialDemand => 'مواد کے لحاظ سے درخواستیں';
+
+  @override
+  String get intelParametersUnavailable => 'اس عمل کے پیرامیٹرز درج نہیں تھے۔';
+
+  @override
+  String intelRunSize(String count) {
+    return 'اصل عمل کا حجم: $count';
+  }
+
+  @override
+  String get intelLocalityForecast => 'علاقے کے لحاظ سے پیش گوئی';
+
+  @override
+  String get intelMaterialForecast => 'مواد کے لحاظ سے پیش گوئی';
+
+  @override
+  String get intelHistoricalForecast => 'گزشتہ نمونہ پیش گوئی';
+
+  @override
+  String get intelUpcomingDemo => 'آئندہ نمونہ پیش گوئی';
+
+  @override
+  String get intelWeeklyOnly =>
+      'صرف ہفتہ وار مجموعہ۔ روزانہ کی قدریں دستیاب نہیں۔';
+
+  @override
+  String get intelForecastTotal => 'کل پیش گوئی';
+
+  @override
+  String get intelForecastTable => 'قابل ترتیب پیش گوئی جدول';
+
+  @override
+  String get commandIntelligence => 'تجزیات';
+
+  @override
+  String get commandOperations => 'عملیات';
+
+  @override
+  String get commandPlatform => 'پلیٹ فارم کا انتظام';
+
+  @override
+  String get commandSettings => 'ترتیبات';
+
+  @override
+  String get commandGeospatial => 'جغرافیائی تجزیہ';
+
+  @override
+  String get commandPredictive => 'پیش گوئی کا تجزیہ';
+
+  @override
+  String get commandCollections => 'وصولی کا تجزیہ';
+
+  @override
+  String get commandPerformance => 'ماڈل کی کارکردگی';
+
+  @override
+  String get commandQuality => 'ڈیٹا کا معیار';
+
+  @override
+  String get commandSidebar => 'سائیڈ بار بدلیں';
+
+  @override
+  String get commandBias => 'پیش گوئی کا تعصب';
+
+  @override
+  String get commandSample => 'نمونے کا حجم';
+
+  @override
+  String get commandTargetCaveat =>
+      'مصنوعی جائزہ۔ ہدف اور موجودہ مشاہداتی قدر میں 100% مطابقت درج ہے۔';
+
+  @override
+  String get commandActualPredicted => 'حقیقی اور پیش گوئی شدہ';
+
+  @override
+  String get commandResiduals => 'پیش گوئی کے فرق';
+
+  @override
+  String get commandActualKg => 'حقیقی (کلو)';
+
+  @override
+  String get commandPredictedKg => 'پیش گوئی (کلو)';
+
+  @override
+  String get commandResidualKg => 'فرق (کلو)';
+
+  @override
+  String get commandMissingSchedule => 'وصولی کا وقت موجود نہیں';
+
+  @override
+  String get commandUnverifiedLocalities => 'غیر تصدیق شدہ علاقہ';
+
+  @override
+  String get commandConfirmedValue => 'تصدیق شدہ قدر (INR)';
+
+  @override
+  String get commandRecovered => 'تصدیق شدہ وصولی کا وزن';
+
+  @override
+  String get commandVolatility => 'قیمت میں اتار چڑھاؤ';
+
+  @override
+  String get commandChange => 'مدت میں تبدیلی';
+
+  @override
+  String get priceSearchMaterials => 'کباڑ کا سامان تلاش کریں';
+
+  @override
+  String priceChangedCount(int count) {
+    return 'تبدیل شدہ مواد: $count';
+  }
+
+  @override
+  String get hhHomePending => 'زیرِ التوا پک اپ';
+
+  @override
+  String get hhHomeCollections => 'تصدیق شدہ وصولیاں';
+
+  @override
+  String get hhHomeValue => 'تصدیق شدہ مالیت';
+
+  @override
+  String get hhHomePriceUpdated => 'قیمتوں کی تازہ کاری';
+
+  @override
+  String get hhHomeCurrent => 'موجودہ نرخ';
+
+  @override
+  String get hhHomeUnavailable => 'دستیاب نہیں';
+
+  @override
+  String get hhHomeImpact => 'ری سائیکلنگ میں آپ کا حصہ';
+
+  @override
+  String get hhHomeWeight => 'بازیافت شدہ وزن';
+
+  @override
+  String get hhHomeAllPrices => 'تمام نرخ دیکھیں';
+
+  @override
+  String get hhHomeAllActivity => 'تمام سرگرمیاں دیکھیں';
+
+  @override
+  String get hhHomeRateNote =>
+      'حتمی رقم ناپے گئے وزن، مواد کے معیار اور طے شدہ نرخ پر منحصر ہے۔';
+
+  @override
+  String get hhHomeRequested => 'پک اپ کی درخواست';
+
+  @override
+  String get hhHomeConfirmed => 'لین دین کی تصدیق';
+
+  @override
+  String get hhHomeMore => 'مزید';
+
+  @override
+  String get hhHomePriceDate => 'مؤثر تاریخ';
+
+  @override
+  String get traderDeskWorkspace => 'تاجر کا کام کا علاقہ';
+
+  @override
+  String get traderDeskManagement => 'وصولی کا انتظام';
+
+  @override
+  String get traderDeskTeam => 'میرے وصول کنندگان';
+
+  @override
+  String get traderDeskMarket => 'بازار کی معلومات';
+
+  @override
+  String get traderDeskAnalytics => 'کاروباری تجزیہ';
+
+  @override
+  String get traderDeskProfile => 'کاروباری پروفائل';
+
+  @override
+  String get traderDeskSetup =>
+      'خدمات کے علاقوں اور مواد کی تصدیق کے لیے منتظم سے رابطہ کریں۔';
+
+  @override
+  String get traderDeskDemand => 'علاقے کے لحاظ سے اہل درخواستیں';
+
+  @override
+  String get traderDeskCoverage => 'تصدیق شدہ خدماتی علاقے';
+
+  @override
+  String get traderDeskAssigned => 'تفویض شدہ وصولیاں';
+
+  @override
+  String get traderDeskUnknown =>
+      'تاجروں کو محفوظ کلسٹر کے نقاط دستیاب نہیں ہیں۔';
+
+  @override
+  String get traderDeskWorkload => 'فعال ذمہ داریاں';
+
+  @override
+  String get traderDeskPayout => 'تصدیق شدہ گھریلو ادائیگیاں';
+
+  @override
+  String get traderDeskMaterial => 'مواد';
+
+  @override
+  String get traderDeskWeekly => 'ہفتہ وار وصولیاں';
+
+  @override
+  String get traderDeskMonthly => 'ماہانہ وصولیاں';
+
+  @override
+  String get traderDeskWelcome =>
+      'وصولیوں کی منصوبہ بندی، تصدیق شدہ نرخوں کا جائزہ اور اپنی ٹیم سے رابطہ کریں۔';
+
+  @override
+  String get traderDeskCodeCopied => 'دعوت نامے کا کوڈ نقل ہو گیا';
+
+  @override
+  String get inventoryTitle => 'کباڑ کا ذخیرہ';
+
+  @override
+  String get inventoryMonitor => 'ذخیرے کی نگرانی';
+
+  @override
+  String get inventoryStock => 'ذخیرے کا جائزہ';
+
+  @override
+  String get inventoryAwaiting => 'وصولی باقی';
+
+  @override
+  String get inventoryIn => 'ذخیرے میں آمد';
+
+  @override
+  String get inventoryOut => 'ذخیرے سے اخراج';
+
+  @override
+  String get inventoryAdjust => 'ایڈجسٹمنٹ';
+
+  @override
+  String get inventoryQuantity => 'مقدار (کلوگرام)';
+
+  @override
+  String get inventorySale => 'بیرونی فروخت';
+
+  @override
+  String get inventoryTransfer => 'منتقلی';
+
+  @override
+  String get inventoryHandover => 'ری سائیکلنگ کے لیے حوالگی';
+
+  @override
+  String get inventoryAdd => 'اضافہ';
+
+  @override
+  String get inventoryRemove => 'کمی';
+
+  @override
+  String get inventoryEstimate => 'تخمینی فروخت کی مالیت';
+
+  @override
+  String get inventoryProcurement => 'حوالہ جاتی خریداری کی مالیت';
+
+  @override
+  String get inventoryReconcile => 'ریکارڈ ملانا ضروری ہے';
+
+  @override
+  String get inventoryCoverageRequest => 'خدماتی علاقے کی درخواست';
+
+  @override
+  String get inventoryLocalityDemand => 'علاقے کے لحاظ سے درخواستیں';
+
+  @override
+  String get inventorySelectedDate => 'آمد یا اخراج کی تاریخ';
+
+  @override
+  String get inventoryReference => 'منزل یا ماخذ کا حوالہ';
+
+  @override
+  String get inventoryTrends => 'ذخیرے کی نقل و حرکت';
+
+  @override
+  String get traderDemandGrid =>
+      'تقریباً 1 کلومیٹر کے خانے میں اہل پک اپ درخواستیں';
+
+  @override
+  String get traderLegacyCoverage =>
+      'اس پرانے تاجر پروفائل کا خدماتی دائرہ منظور نہیں۔ کاروباری پروفائل میں علاقے اور مواد کی تفصیلات دیکھیں۔';
+
+  @override
+  String get collectorHistory => 'سابقہ ریکارڈ';
+
+  @override
+  String get collectorEmpty => 'ابھی کوئی پک اپ تفویض نہیں ہوا۔';
+
+  @override
+  String get collectorCall => 'گھر والوں کو فون کریں';
+
+  @override
+  String get collectorDirections => 'راستہ دیکھیں';
+
+  @override
+  String get collectorCollect => 'کباڑ جمع کریں';
+
+  @override
+  String get collectorComplete => 'جمع آوری مکمل کریں';
+
+  @override
+  String get collectorSubmitted =>
+      'جمع آوری درج ہو گئی۔ گھر والوں کی تصدیق کا انتظار ہے۔';
+
+  @override
+  String get collectorConflict =>
+      'یہ پک اپ پہلے درج ہو چکا ہے۔ واپس جا کر تازہ کریں۔';
+
+  @override
+  String get collectorConfirmed => 'تصدیق ہو گئی';
+
+  @override
+  String get collectorReceiptRecorded => 'تاجر نے وصولی درج کی';
 }

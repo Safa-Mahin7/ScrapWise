@@ -1,3 +1,5 @@
+import 'scrap_material.dart';
+
 /// Represents an indicative market scrap price benchmark.
 class ScrapPriceItem {
   const ScrapPriceItem({
@@ -7,7 +9,10 @@ class ScrapPriceItem {
     required this.locality,
     required this.priceSource,
     required this.lastUpdated,
-    this.qualityGrade = 'Standard',
+    this.qualityGrade = '',
+    this.effectiveDate = '',
+    this.marketStage = '',
+    this.stale = false,
   });
 
   final String materialId;
@@ -17,18 +22,27 @@ class ScrapPriceItem {
   final String priceSource;
   final DateTime lastUpdated;
   final String qualityGrade;
+  final String effectiveDate;
+  final String marketStage;
+  final bool stale;
 
   factory ScrapPriceItem.fromJson(Map<String, dynamic> json) {
+    final material = json['material_id'] as String;
     return ScrapPriceItem(
-      materialId: json['material_type'] as String? ?? '',
-      materialName: json['material_name'] as String? ?? json['material_type'] as String? ?? '',
-      indicativeRatePerKg: (json['rate_per_kg'] as num?)?.toDouble() ?? 0.0,
-      locality: json['locality_id'] as String? ?? 'Ballari Market',
-      priceSource: json['price_source'] as String? ?? 'Verified Trader Observation',
-      lastUpdated: json['updated_at'] != null
-          ? DateTime.tryParse(json['updated_at'] as String) ?? DateTime.now()
-          : DateTime.now(),
-      qualityGrade: json['quality_grade'] as String? ?? 'Standard',
+      materialId: material,
+      materialName: ScrapMaterial.standardMaterials
+              .where((entry) => entry.id.toLowerCase() == material)
+              .firstOrNull
+              ?.name ??
+          material.replaceAll('_', ' '),
+      indicativeRatePerKg: (json['rate_per_kg'] as num).toDouble(),
+      locality: (json['locality_id'] as String).replaceAll('_', ' '),
+      priceSource: json['source_name'] as String,
+      lastUpdated: DateTime.parse(json['published_at'] as String),
+      qualityGrade: (json['quality_grade'] as String).replaceAll('_', ' '),
+      effectiveDate: json['effective_date'] as String,
+      marketStage: json['market_stage'] as String,
+      stale: json['stale'] == true,
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../models/scrap_price_model.dart';
+import '../../models/scrap_material.dart';
+import '../../household_strings.dart';
 import '../../services/household_api_service.dart';
 
 /// Modal sheet or embedded view for the Local Scrap Price Board.
@@ -14,7 +16,8 @@ class ScrapPriceBoardSheet extends StatefulWidget {
 
   final HouseholdApiService? apiService;
 
-  static Future<void> show(BuildContext context, {HouseholdApiService? apiService}) {
+  static Future<void> show(BuildContext context,
+      {HouseholdApiService? apiService}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -33,179 +36,138 @@ class ScrapPriceBoardSheet extends StatefulWidget {
 
 class _ScrapPriceBoardSheetState extends State<ScrapPriceBoardSheet> {
   late final HouseholdApiService _apiService;
-  bool _isLoading = true;
-  List<ScrapPriceItem> _prices = [];
+  late Future<List<ScrapPriceItem>> _prices = _apiService.fetchPriceBoard();
 
   @override
   void initState() {
     super.initState();
     _apiService = widget.apiService ?? HouseholdApiService();
-    _loadPrices();
-  }
-
-  Future<void> _loadPrices() async {
-    try {
-      final items = await _apiService.fetchPriceBoard();
-      if (mounted) {
-        setState(() {
-          _prices = items;
-          _isLoading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = householdStrings(context);
     return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.82,
-        ),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.72,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 20,
-                    backgroundColor: AppColors.surfaceVariant,
-                    child: Icon(Icons.price_change_outlined,
-                        color: AppColors.primary, size: 22),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.price_change_outlined,
+                    color: AppColors.primary),
+                title: Text(s.hhPrices, style: AppTextStyles.titleLarge),
+                subtitle: Text(s.hhPricesHelp),
+                trailing: IconButton(
+                  tooltip: s.hhRefresh,
+                  onPressed: () => setState(
+                    () => _prices = _apiService.fetchPriceBoard(),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Local Scrap Price Board', style: AppTextStyles.titleLarge),
-                        Text(
-                          'Indicative market references for Ballari',
-                          style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Disclaimer Banner
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5)),
-                ),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Important: All posted prices are indicative references based on trader observations. '
-                        'The final transaction rate is mutually agreed on-site with the collector during physical weighing.',
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ),
-                  ],
+                  icon: const Icon(Icons.refresh),
                 ),
               ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: _isLoading
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(40),
-                          child: CircularProgressIndicator(color: AppColors.primary),
-                        ),
-                      )
-                    : _prices.isEmpty
-                        ? _buildEmptyState()
-                        : _buildPriceList(),
+              Text(s.priceIndicative, style: AppTextStyles.bodySmall),
+              const SizedBox(height: 12),
+              Expanded(
+                child: FutureBuilder(
+                  future: _prices,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final prices = snapshot.data;
+                    if (prices == null) {
+                      return Center(child: Text(s.adminFailure));
+                    }
+                    if (prices.isEmpty) {
+                      return Center(child: Text(s.priceEmpty));
+                    }
+                    final grouped =
+                        <ScrapMaterialCategory, List<ScrapPriceItem>>{};
+                    final legacy = <ScrapPriceItem>[];
+                    for (final price in prices) {
+                      final category = ScrapMaterial.standardMaterials
+                          .where((item) =>
+                              item.id.toLowerCase() == price.materialId)
+                          .firstOrNull
+                          ?.category;
+                      if (category != null) {
+                        grouped.putIfAbsent(category, () => []).add(price);
+                      } else {
+                        legacy.add(price);
+                      }
+                    }
+                    final entries = <Object>[];
+                    for (final category in ScrapMaterialCategory.values) {
+                      if (grouped[category]
+                          case final List<ScrapPriceItem> items) {
+                        entries.add(category);
+                        entries.addAll(items);
+                      }
+                    }
+                    entries.addAll(legacy);
+                    return ListView.separated(
+                      itemCount: entries.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        if (entry is ScrapMaterialCategory) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(bookingCategoryLabel(s, entry),
+                                style: AppTextStyles.titleMedium),
+                          );
+                        }
+                        final price = entry as ScrapPriceItem;
+                        final published = price.lastUpdated
+                            .toUtc()
+                            .add(const Duration(hours: 5, minutes: 30));
+                        final dateFormat = MaterialLocalizations.of(context);
+                        final publishedAt =
+                            "${dateFormat.formatCompactDate(published)} "
+                            "${dateFormat.formatTimeOfDay(TimeOfDay.fromDateTime(published))} IST";
+                        final stage = switch (price.marketStage) {
+                          'trader_buying' => s.priceTraderBuying,
+                          'trader_selling' => s.priceTraderSelling,
+                          _ => s.priceHouseholdBuying,
+                        };
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(ScrapMaterial.standardMaterials
+                                  .where((item) =>
+                                      item.id.toLowerCase() == price.materialId)
+                                  .firstOrNull
+                                  ?.icon ??
+                              Icons.category_outlined),
+                          title: Text(price.materialName),
+                          subtitle: Text([
+                            stage,
+                            price.qualityGrade,
+                            price.locality,
+                            price.priceSource,
+                            price.effectiveDate,
+                            s.platformVerified,
+                            s.pricePublishedAt(publishedAt),
+                            if (price.stale) s.priceStale,
+                          ].join(' · ')),
+                          trailing: Text(
+                            s.pricePerKg(
+                                price.indicativeRatePerKg.toStringAsFixed(2)),
+                            style: AppTextStyles.titleMedium,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.analytics_outlined, size: 54, color: AppColors.grey600),
-            const SizedBox(height: 16),
-            const Text(
-              'No Verified Price Feeds Available',
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Verified local scrap prices will be published once trader rate observations are integrated. '
-              'ScrapWise does not invent fake or simulated market rates.',
-              style: AppTextStyles.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(() => _isLoading = true);
-                _loadPrices();
-              },
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Check for Updates'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPriceList() {
-    return ListView.separated(
-      shrinkWrap: true,
-      itemCount: _prices.length,
-      separatorBuilder: (_, __) => const Divider(height: 12),
-      itemBuilder: (context, index) {
-        final item = _prices[index];
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.currency_rupee_rounded, color: AppColors.primary, size: 20),
-          ),
-          title: Text(item.materialName, style: AppTextStyles.titleMedium),
-          subtitle: Text(
-            '${item.locality} • ${item.priceSource}',
-            style: AppTextStyles.caption,
-          ),
-          trailing: Text(
-            '₹${item.indicativeRatePerKg.toStringAsFixed(1)} / kg',
-            style: AppTextStyles.titleMedium.copyWith(
-              color: AppColors.primaryDark,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        );
-      },
     );
   }
 }

@@ -8,6 +8,10 @@ from backend.app.routers.collection_transactions import router
 from backend.app.routers.pickup_requests import router as pickup_router
 from backend.app.routers.forecast import router as forecast_router
 from backend.app.routers.auth import router as auth_router, initialize_auth_indexes
+from backend.app.routers.platform import router as platform_router
+from backend.app.routers.inventory import router as inventory_router, ensure_inventory_indexes
+from backend.app.routers.scrap_prices import router as prices_router
+from backend.app.services.scrap_price_service import ensure_price_indexes
 from backend.app.services.collection_transaction_index import (
     verify_collection_transaction_index,
 )
@@ -18,6 +22,14 @@ async def lifespan(app: FastAPI):
     verify_collection_transaction_index(
         client[DATABASE_NAME]["collection_transactions"]
     )
+    database = client[DATABASE_NAME]
+    ensure_price_indexes(database["scrap_prices"])
+    ensure_inventory_indexes(database)
+    database["platform_materials"].create_index("material_id", unique=True)
+    database["platform_localities"].create_index("locality_id", unique=True)
+    database["admin_audit_logs"].create_index("created_at")
+    database["admin_audit_logs"].create_index([("target_id", 1), ("created_at", -1)])
+    database["ewaste_partners"].create_index("partner_id", unique=True)
     yield
 app = FastAPI(
     title="ScrapWise API",
@@ -39,6 +51,9 @@ app.include_router(router)
 app.include_router(pickup_router)
 app.include_router(forecast_router)
 app.include_router(auth_router)
+app.include_router(platform_router)
+app.include_router(inventory_router)
+app.include_router(prices_router)
 
 @app.get("/")
 def home():

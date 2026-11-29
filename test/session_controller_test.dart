@@ -4,6 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scrapwise/app/router.dart';
+import 'package:scrapwise/features/admin/admin_dashboard.dart';
+import 'package:scrapwise/features/admin/admin_api.dart';
+import 'package:scrapwise/l10n/app_localizations.dart';
 import 'package:scrapwise/features/auth/services/auth_service.dart';
 import 'package:scrapwise/features/auth/services/session_controller.dart';
 import 'package:scrapwise/features/auth/services/session_store.dart';
@@ -227,18 +230,30 @@ void main() {
       await session.restoreSession().timeout(const Duration(seconds: 5));
       return session;
     }))!;
+    final adminDio = Dio(BaseOptions(baseUrl: 'http://localhost:8000'));
+    adminDio.interceptors
+        .add(InterceptorsWrapper(onRequest: (request, handler) {
+      handler.resolve(Response(
+          requestOptions: request,
+          data: {'accounts': false, 'pickups': false}));
+    }));
     final router = createAppRouter(
       initialLocation: '/dashboard/trader',
       sessionController: controller,
+      adminApi: AdminApi(dio: adminDio),
     );
     addTearDown(() {
       router.dispose();
       controller.dispose();
     });
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ));
     await tester.pumpAndSettle();
-    expect(find.text('Admin Dashboard'), findsOneWidget);
-    expect(find.text('Trader Dashboard'), findsNothing);
+    expect(router.routeInformationProvider.value.uri.path, '/dashboard/admin');
+    expect(find.byType(AdminDashboard), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
