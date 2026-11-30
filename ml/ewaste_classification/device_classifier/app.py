@@ -11,6 +11,7 @@ from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "device_classifier_best.keras"
 CLASS_PATH = ROOT / "models" / "class_names.json"
+SMARTPHONE_DAMAGE_MODEL = ROOT.parents[0] / "models" / "smartphone_damage_deeplab.keras"
 
 PROJECT_ROOT = ROOT.parents[2]
 KEYBOARD_DAMAGE_MODEL = PROJECT_ROOT / "runs" / "keyboard_damage" / "scrapwise_keyboard_v1" / "weights" / "best.pt"
@@ -229,130 +230,96 @@ def load_model():
 
 
 @st.cache_resource
+def load_smartphone_damage_model():
+    if not SMARTPHONE_DAMAGE_MODEL.exists():
+        return None
+
+    try:
+        return tf.keras.models.load_model(
+            SMARTPHONE_DAMAGE_MODEL,
+            compile=False
+        )
+    except Exception as exc:
+        print(f"Smartphone damage model loading failed: {exc}")
+        return None
+
+
+def predict_smartphone_damage(image, model=None):
+    """
+    Experimental segmentation of visible smartphone damage.
+    Returns a red overlay and binary mask.
+    """
+    original = image.convert("RGB")
+    resized = original.resize((256, 256))
+
+    image_array = np.asarray(resized, dtype=np.float32)
+    image_array = image_array / 127.5 - 1.0
+    image_array = np.expand_dims(image_array, axis=0)
+
+    if model is None:
+        model = load_smartphone_damage_model()
+
+    if model is None:
+        raise RuntimeError("Smartphone damage segmentation model could not be loaded.")
+
+    prediction = model.predict(image_array, verbose=0)[0, :, :, 0]
+    mask = prediction >= 0.5
+
+    mask_image = Image.fromarray(
+        (mask * 255).astype(np.uint8)
+    ).resize(original.size)
+
+    mask_array = np.asarray(mask_image) > 127
+
+    original_array = np.asarray(original).copy()
+    overlay = original_array.copy()
+
+    red = np.zeros_like(overlay)
+    red[:, :, 0] = 255
+
+    overlay[mask_array] = (
+        0.55 * original_array[mask_array]
+        + 0.45 * red[mask_array]
+    ).astype(np.uint8)
+
+    return Image.fromarray(overlay), mask_image
+
+
+@st.cache_resource
 def load_device_detector():
     return YOLO(str(PROJECT_ROOT / "yolov8n.pt"))
 
 
 def identify_device(image):
-    detector = load_device_detector()
-
-    results = detector.predict(
-        source=image,
-        imgsz=640,
-        conf=0.15,
-        device="cpu",
-        verbose=False
-    )
-
-    result = results[0]
-
-    mapping = {
-        "cell phone": "smartphone",
-        "laptop": "laptop",
-        "tv": "tv",
-        "keyboard": "keyboard",
-        "mouse": "mouse",
-        "microwave": "microwave"
-    }
-
-    candidates = []
-
-    if result.boxes is not None:
-        for box in result.boxes:
-            label = result.names[int(box.cls[0])]
-            confidence = float(box.conf[0])
-
-            if label in mapping:
-                candidates.append({
-                    "device": mapping[label],
-                    "confidence": confidence,
-                    "original_label": label
-                })
-
-    if candidates:
-        candidates.sort(key=lambda x: x["confidence"], reverse=True)
-        best = candidates[0]
-
-        top_predictions = [
-            {
-                "device": item["device"],
-                "confidence": item["confidence"]
-            }
-            for item in candidates[:3]
-        ]
-
-        return best["device"], best["confidence"], top_predictions
-
-    # Fallback: use ImageNet classification if YOLO finds no supported object
-    fallback = tf.keras.applications.MobileNetV2(
-        weights="imagenet",
-        include_top=True
-    )
+    model, class_names = load_model()
 
     resized = image.convert("RGB").resize((224, 224))
-    arr = np.array(resized, dtype=np.float32)
-    arr = np.expand_dims(arr, axis=0)
-    arr = tf.keras.applications.mobilenet_v2.preprocess_input(arr)
+    image_array = np.array(resized, dtype=np.float32)
+    image_array = np.expand_dims(image_array, axis=0)
 
-    scores = fallback.predict(arr, verbose=0)[0]
-    indices = np.argsort(scores)[::-1][:5]
+    # The model already contains MobileNetV2 preprocessing.
+    # Pass raw RGB pixel values (0-255).
+    scores = model.predict(image_array, verbose=0)[0]
 
-    decoded = tf.keras.applications.mobilenet_v2.decode_predictions(
-        np.expand_dims(scores, axis=0), top=5
-    )[0]
-
-    imagenet_predictions = [
-        {
-            "name": name.replace("_", " "),
-            "confidence": float(scores[index])
-        }
-        for index, (_, name, _) in zip(indices, decoded)
-    ]
-
-    # Map recognizable ImageNet labels to our supported device categories.
-    category_mapping = {
-        "mouse": "mouse",
-        "trackball": "mouse",
-        "keyboard": "keyboard",
-        "laptop": "laptop",
-        "notebook": "laptop",
-        "television": "tv",
-        "tv": "tv",
-        "monitor": "tv",
-        "microwave": "microwave",
-        "cellular telephone": "smartphone",
-        "mobile phone": "smartphone",
-        "smartphone": "smartphone",
-        "cell phone": "smartphone"
-    }
-
-    identified_device = "smartphone"
-    identified_confidence = 0.0
-
-    for prediction in imagenet_predictions:
-        label = prediction["name"].lower()
-
-        matched_device = next(
-            (
-                category
-                for keyword, category in category_mapping.items()
-                if keyword in label
-            ),
-            None
-        )
-
-        if matched_device:
-            identified_device = matched_device
-            identified_confidence = prediction["confidence"]
-            break
+    indices = np.argsort(scores)[::-1][:3]
 
     top_predictions = [
         {
-            "device": prediction["name"].title(),
-            "confidence": prediction["confidence"]
+            "device": class_names[int(index)],
+            "confidence": float(scores[index])
         }
-        for prediction in imagenet_predictions
+        for index in indices
     ]
+
+    best_index = int(indices[0])
+    identified_device = class_names[best_index]
+    identified_confidence = float(scores[best_index])
+
+    # Initial uncertainty threshold; validate against test images.
+    confidence_threshold = 0.60
+
+    if identified_confidence < confidence_threshold:
+        return "unknown", identified_confidence, top_predictions
 
     return identified_device, identified_confidence, top_predictions
 
@@ -478,8 +445,17 @@ def assess_device(data):
     water = data["water"]
     repair_cost = data["repair_cost"]
     replacement_cost = data["replacement_cost"]
+    working_status = data.get("working_status", "Unknown")
 
-    if water:
+    if water == "Unknown":
+        return {
+            "pathway": "Professional inspection",
+            "severity": "Needs inspection",
+            "reason": "Liquid exposure could not be confirmed or ruled out. Inspect the device before reuse or charging.",
+            "action": "Check for signs of liquid exposure and arrange professional inspection if uncertain."
+        }
+
+    if water is True:
         return {
             "pathway": "Professional inspection",
             "severity": "High risk",
@@ -558,7 +534,7 @@ def assess_device(data):
             and not microwave_issues
         )
 
-        if all_normal and data["working_status"] == "Yes" and damage in ["None", "Minor"]:
+        if all_normal and working_status == "Yes" and damage in ["None", "Minor"]:
             return {
                 "pathway": "Reuse / Resale",
                 "severity": "Good condition",
@@ -574,7 +550,7 @@ def assess_device(data):
 
         if (
             len(microwave_issues) >= 2
-            or data["working_status"] == "No"
+            or working_status == "No"
             or heating == "Not heating"
         ):
             microwave_pathway = "Repair / Recycling assessment"
@@ -646,10 +622,10 @@ def assess_device(data):
             "microwave_issues": microwave_issues
         }
 
-    if data.get("tv_display") is not None:
-        tv_display = data["tv_display"]
-        tv_sound = data["tv_sound"]
-        tv_power = data["tv_power"]
+    if any(data.get(key) is not None for key in ("tv_display", "tv_sound", "tv_power")):
+        tv_display = data.get("tv_display", "Unknown")
+        tv_sound = data.get("tv_sound", "Unknown")
+        tv_power = data.get("tv_power", "Unknown")
         working_status = data.get("working_status", "Unknown")
 
         display_issue = tv_display not in ["Normal", "Unknown"]
@@ -664,7 +640,13 @@ def assess_device(data):
         if power_issue:
             tv_issues.append(tv_power)
 
-        if not tv_issues and data["working_status"] == "Yes" and damage in ["None", "Minor"]:
+        tv_all_verified = (
+            tv_display == "Normal"
+            and tv_sound == "Normal"
+            and tv_power == "Turns on normally"
+        )
+
+        if tv_all_verified and working_status == "Yes" and damage in ["None", "Minor"]:
             return {
                 "pathway": "Reuse / Resale",
                 "severity": "Good condition",
@@ -681,7 +663,7 @@ def assess_device(data):
         else:
             tv_severity = severity
 
-        if data["working_status"] == "No" or tv_power == "Does not turn on":
+        if working_status == "No" or tv_power == "Does not turn on":
             tv_pathway = "Repair / Recycling assessment"
             tv_reason = "The TV is reported as non-functional or unable to power on."
             tv_action = "Get a professional diagnosis and repair estimate. If repair is not viable, use an authorized e-waste recycler."
@@ -701,7 +683,7 @@ def assess_device(data):
             tv_reason = "The TV's reported condition requires further verification."
             tv_action = "Test the TV thoroughly and obtain a repair estimate if any issue is confirmed."
 
-        if repair_cost is not None and replacement_cost is not None and replacement_cost > 0:
+        if tv_issues and repair_cost is not None and replacement_cost is not None and replacement_cost > 0:
             ratio = repair_cost / replacement_cost
 
             if ratio >= 0.60:
@@ -753,6 +735,14 @@ def assess_device(data):
             and connection == "Stable"
         )
 
+        if working_status == "No":
+            return {
+                "pathway": "Repair / Recycling assessment",
+                "severity": severity,
+                "reason": "The mouse is reported to be non-functional, regardless of the AI prediction.",
+                "action": "Obtain a repair assessment. If repair is not viable, send the mouse to an authorized e-waste recycler.",
+                "mouse_issues": mouse_issues
+            }
         if all_functional and mouse_prediction == "NormalMouse" and damage in ["None", "Minor"]:
             return {
                 "pathway": "Reuse / Resale",
@@ -777,7 +767,7 @@ def assess_device(data):
                 "action": "Perform a complete physical test and confirm the condition before reuse or resale."
             }
 
-        if len(mouse_issues) >= 2 or data["working_status"] == "No":
+        if len(mouse_issues) >= 2:
             return {
                 "pathway": "Repair / Recycling assessment",
                 "severity": severity,
@@ -802,7 +792,7 @@ def assess_device(data):
             "action": "Perform a complete functionality test and inspect the mouse before deciding."
         }
 
-    visual_detections = data.get("visual_detections", [])
+    visual_detections = data.get("visual_detections") or []
 
     if working and visual_detections and damage in ["None", "Minor", "Unknown"]:
         detected_labels = list(dict.fromkeys(
@@ -865,12 +855,21 @@ def assess_device(data):
         reason = "The device is older and non-functional. Repair feasibility should be carefully evaluated."
         action = "Compare repair cost and parts availability; recycle responsibly if repair is not viable."
 
-    return {
+    result = {
         "pathway": pathway,
         "severity": severity,
         "reason": reason,
         "action": action
     }
+
+    if visual_detections:
+        detected_labels = list(dict.fromkeys(
+            item["label"].replace("_", " ").replace("Dameged-Keys", "Damaged Keys").title()
+            for item in visual_detections
+        ))
+        result["visual_findings"] = detected_labels
+
+    return result
 
 
 st.markdown("""
@@ -906,7 +905,7 @@ if "device_result" in st.session_state:
     detected_device = result["name"]
     confidence = result["confidence"]
 
-    device_options = ["smartphone", "laptop", "tv", "keyboard", "mouse", "microwave"]
+    device_options = ["unknown", "smartphone", "laptop", "tv", "keyboard", "mouse", "microwave"]
     selected_index = device_options.index(detected_device) if detected_device in device_options else 0
 
     device = st.selectbox(
@@ -945,8 +944,12 @@ if "device_result" in st.session_state:
                 annotated_image, detections = detect_keyboard_damage(image)
                 st.session_state.keyboard_detection = detections
                 st.session_state.keyboard_annotated = annotated_image
+                st.session_state.keyboard_detection_image = uploaded.getvalue()
 
-        if "keyboard_detection" in st.session_state:
+        if (
+            "keyboard_detection" in st.session_state
+            and st.session_state.get("keyboard_detection_image") == uploaded.getvalue()
+        ):
             detected = st.session_state.keyboard_detection
             annotated = st.session_state.keyboard_annotated
 
@@ -971,6 +974,56 @@ if "device_result" in st.session_state:
                 "Experimental keyboard damage detector. It identifies visible "
                 "damaged or missing keys. Results require human confirmation."
             )
+    if device == "smartphone" and uploaded:
+        st.markdown("### AI visual damage detection")
+
+        current_image_bytes = uploaded.getvalue()
+
+        if st.button("Detect Smartphone Damage"):
+            with st.spinner("AI is analyzing visible smartphone damage..."):
+                try:
+                    damage_model = load_smartphone_damage_model()
+
+                    annotated_image, damage_mask = predict_smartphone_damage(
+                        image,
+                        model=damage_model
+                    )
+
+                    st.session_state.smartphone_damage_overlay = annotated_image
+                    st.session_state.smartphone_damage_mask = damage_mask
+                    st.session_state.smartphone_damage_image = current_image_bytes
+                    st.session_state.smartphone_damage_error = None
+
+                except Exception as exc:
+                    st.session_state.smartphone_damage_overlay = None
+                    st.session_state.smartphone_damage_mask = None
+                    st.session_state.smartphone_damage_image = current_image_bytes
+                    st.session_state.smartphone_damage_error = str(exc)
+
+        if (
+            st.session_state.get("smartphone_damage_image") == current_image_bytes
+            and "smartphone_damage_image" in st.session_state
+        ):
+            damage_error = st.session_state.get("smartphone_damage_error")
+            annotated = st.session_state.get("smartphone_damage_overlay")
+
+            if damage_error:
+                st.error(f"Smartphone damage analysis failed: {damage_error}")
+
+            elif annotated is not None:
+                st.image(
+                    annotated,
+                    caption="Experimental AI visible damage highlighting",
+                    width=500
+                )
+
+                st.caption(
+                    "Red regions represent areas the experimental AI model "
+                    "predicts as potentially damaged. Predictions may include "
+                    "incorrect regions or miss actual damage. This is not a "
+                    "damage severity measurement. Confirm through physical inspection."
+                )
+
     if device == "laptop" and uploaded:
         st.markdown("### AI visual damage detection")
 
@@ -979,8 +1032,12 @@ if "device_result" in st.session_state:
                 annotated_image, detections = detect_laptop_damage(image)
                 st.session_state.laptop_detection = detections
                 st.session_state.laptop_annotated = annotated_image
+                st.session_state.laptop_detection_image = uploaded.getvalue()
 
-        if "laptop_detection" in st.session_state:
+        if (
+            "laptop_detection" in st.session_state
+            and st.session_state.get("laptop_detection_image") == uploaded.getvalue()
+        ):
             detected = st.session_state.laptop_detection
             annotated = st.session_state.laptop_annotated
 
@@ -1179,21 +1236,33 @@ if "device_result" in st.session_state:
         )
 
     if submitted:
+        current_visual_detections = []
+
+        if (
+            device == "laptop"
+            and st.session_state.get("laptop_detection_image") == uploaded.getvalue()
+        ):
+            current_visual_detections = (
+                st.session_state.get("laptop_detection") or []
+            )
+
+        elif (
+            device == "keyboard"
+            and st.session_state.get("keyboard_detection_image") == uploaded.getvalue()
+        ):
+            current_visual_detections = (
+                st.session_state.get("keyboard_detection") or []
+            )
+
         data = {
             "age": age,
             "working": working == "Yes",
             "working_status": working,
             "damage": damage,
-            "water": water == "Yes",
+            "water": True if water == "Yes" else False if water == "No" else "Unknown",
             "repair_cost": repair_cost if repair_cost > 0 else None,
             "replacement_cost": replacement_cost if replacement_cost > 0 else None,
-            "visual_detections": (
-                st.session_state.get("laptop_detection", [])
-                if device == "laptop"
-                else st.session_state.get("keyboard_detection", [])
-                if device == "keyboard"
-                else []
-            ),
+            "visual_detections": current_visual_detections,
             "microwave_heating": (
                 microwave_heating if device == "microwave" else None
             ),
@@ -1231,10 +1300,15 @@ if "device_result" in st.session_state:
         assessment = assess_device(data)
         st.session_state.assessment = assessment
         st.session_state.assessment_device = device
-        st.session_state.assessment_device = device
         st.session_state.assessment_data = data
+        st.session_state.assessment_image = uploaded.getvalue()
 
-    if "assessment" in st.session_state and st.session_state.get("assessment_device") == device:
+    if (
+        "assessment" in st.session_state
+        and st.session_state.get("assessment_device") == device
+        and uploaded is not None
+        and st.session_state.get("assessment_image") == uploaded.getvalue()
+    ):
         assessment = st.session_state.assessment
 
         st.markdown("---")
@@ -1286,26 +1360,33 @@ if "device_result" in st.session_state:
 
         st.caption(
             "This is a preliminary decision-support assessment. "
-            "Visual damage detection for laptops and keyboards is experimental; other devices use "
-            "user-reported condition. Material information is indicative."
+            "Visual damage detection for laptops, keyboards, and smartphones is experimental; "
+            "other devices primarily use user-reported condition. Material information is indicative."
         )
 
     if st.button("Start a new assessment"):
-        for key in ["device_result", "assessment", "assessment_data", "laptop_detection", "laptop_annotated", "keyboard_detection", "keyboard_annotated"]:
+        for key in [
+            "device_result",
+            "assessment",
+            "assessment_data",
+            "assessment_image",
+            "laptop_detection",
+            "laptop_annotated",
+            "laptop_detection_image",
+            "keyboard_detection",
+            "keyboard_annotated",
+            "keyboard_detection_image",
+            "smartphone_damage_overlay",
+            "smartphone_damage_mask",
+            "smartphone_damage_image",
+            "smartphone_damage_error",
+            "mouse_prediction",
+            "mouse_confidence",
+            "mouse_annotated",
+            "mouse_detection_image",
+        ]:
             st.session_state.pop(key, None)
         st.rerun()
 
 st.markdown("---")
 st.caption("ScrapWise | Prototype | AI-assisted e-waste assessment")
-
-
-
-
-
-
-
-
-
-
-
-

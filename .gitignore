@@ -32,22 +32,14 @@ ml/ewaste_classification/model/*
 !ml/ewaste_classification/models/
 !ml/ewaste_classification/models/smartphone_damage_deeplab.keras
 
-!runs/
-!runs/detect/
-!runs/detect/runs/
-!runs/detect/runs/laptop_damage/
-!runs/detect/runs/laptop_damage/scrapwise_laptop/
-!runs/detect/runs/laptop_damage/scrapwise_laptop/weights/
-!runs/detect/runs/laptop_damage/scrapwise_laptop/weights/best.pt
-
-!runs/keyboard_damage/
-!runs/keyboard_damage/scrapwise_keyboard_v1/
-!runs/keyboard_damage/scrapwise_keyboard_v1/weights/
-!runs/keyboard_damage/scrapwise_keyboard_v1/weights/best.pt
-
-!runs/mouse_detection/
-!runs/mouse_detection/scrapwise_mouse_v1/
-!runs/mouse_detection/scrapwise_mouse_v1/weights/
-!runs/mouse_detection/scrapwise_mouse_v1/weights/best.pt
-
+# Pretrained YOLO model
 !yolov8n.pt
+
+# ScrapWise temporary datasets and training artifacts
+datasets/
+ml/ewaste_classification/damage_datasets/
+ml/ewaste_classification/processed/
+ml/ewaste_classification/device_classifier/data/
+
+# Ignore all training runs and generated artifacts
+runs/
