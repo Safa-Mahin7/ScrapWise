@@ -10,6 +10,7 @@ Do NOT log verification codes, include them in API responses, or use HTTP URLs.
 """
 import os
 import re
+import logging
 from subprocess import SubprocessError
 
 import httpx
@@ -18,6 +19,7 @@ from fastapi import HTTPException
 from . import local_otp
 
 MSG91_FLOW_URL = 'https://control.msg91.com/api/v5/flow'
+logger = logging.getLogger(__name__)
 
 
 def require_sms_provider() -> None:
@@ -28,9 +30,15 @@ def _require_provider(provider: str) -> None:
     if provider == local_otp.PROVIDER:
         from backend.app import database
 
-        if not database.LOCAL_OTP_CONFIGURED or not local_otp.enabled_for(
-            database.MONGODB_URI, database.DATABASE_NAME,
-        ):
+        configured = (
+            bool(database.LOCAL_OTP_CONFIGURED)
+            and local_otp.enabled_for(database.MONGODB_URI, database.DATABASE_NAME)
+        )
+        if not configured:
+            logger.error(
+                'Local OTP provider is not configured for active database %r',
+                database.DATABASE_NAME,
+            )
             raise HTTPException(status_code=503, detail='SMS delivery provider is not configured')
         return
     if provider == 'http':
@@ -59,10 +67,41 @@ def send_verification_code(mobile: str, code: str, purpose: str) -> None:
     provider = os.getenv('AUTH_SMS_PROVIDER', '')
     _require_provider(provider)
     if provider == local_otp.PROVIDER:
+        use_console = local_otp.console_output_enabled()
+        if os.getenv('SCRAPWISE_ENV') == 'development':
+            logger.warning(
+                'AUTH DEV DIAGNOSTIC flow=otp_delivery_selected purpose=%s channel=%s',
+                purpose,
+                'console' if use_console else 'protected_file',
+            )
+        if use_console:
+            try:
+                local_otp.write_console_code(mobile, code, purpose)
+            except (OSError, ValueError) as error:
+                logger.exception(
+                    'Local OTP console delivery failed: %s',
+                    type(error).__name__,
+                )
+                raise HTTPException(status_code=503, detail='SMS delivery unavailable') from error
+            if os.getenv('SCRAPWISE_ENV') == 'development':
+                logger.warning(
+                    'AUTH DEV DIAGNOSTIC flow=otp_delivery_completed purpose=%s channel=console',
+                    purpose,
+                )
+            return
         try:
             local_otp.write_private_code(mobile, code, purpose)
-        except (KeyError, OSError, SubprocessError):
-            raise HTTPException(status_code=503, detail='SMS delivery unavailable') from None
+        except (KeyError, OSError, SubprocessError) as error:
+            logger.exception(
+                'Local OTP delivery file failed: %s',
+                type(error).__name__,
+            )
+            raise HTTPException(status_code=503, detail='SMS delivery unavailable') from error
+        if os.getenv('SCRAPWISE_ENV') == 'development':
+            logger.warning(
+                'AUTH DEV DIAGNOSTIC flow=otp_delivery_completed purpose=%s channel=protected_file',
+                purpose,
+            )
         return
     if provider == 'msg91':
         _send_msg91_code(mobile, code)

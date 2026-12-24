@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -20,11 +21,12 @@ enum OtpPurpose {
 }
 
 extension OtpPurposeLabel on OtpPurpose {
-  static OtpPurpose fromRoute(String? value) {
+  static OtpPurpose? fromRoute(String? value) {
     return switch (value) {
+      'registration' => OtpPurpose.phoneVerification,
       'password-recovery' => OtpPurpose.passwordRecovery,
       'phone-change' => OtpPurpose.phoneChange,
-      _ => OtpPurpose.phoneVerification,
+      _ => null,
     };
   }
 
@@ -55,7 +57,8 @@ class OtpVerificationScreen extends StatefulWidget {
   final SessionController? sessionController;
 
   @override
-  State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
+  State<OtpVerificationScreen> createState() =>
+      _OtpVerificationScreenState();
 }
 
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
@@ -63,6 +66,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
+
   late final AuthService _authService;
   late final SessionController _sessionController;
 
@@ -74,13 +78,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   String? _errorMessage;
   String? _successMessage;
 
-  bool get _isRegistration => widget.purpose == OtpPurpose.phoneVerification;
+  bool get _isRegistration =>
+      widget.purpose == OtpPurpose.phoneVerification;
 
   @override
   void initState() {
     super.initState();
     _authService = widget.authService ?? AuthService.shared;
-    _sessionController = widget.sessionController ?? SessionController.instance;
+    _sessionController =
+        widget.sessionController ?? SessionController.instance;
+
     _resendCooldownSeconds = _resendCooldown.inSeconds;
     _cooldownTimer = Timer.periodic(
       const Duration(seconds: 1),
@@ -100,6 +107,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     setState(() {
       _resendCooldownSeconds = _resendCooldown.inSeconds;
     });
+
     _cooldownTimer = Timer.periodic(
       const Duration(seconds: 1),
       _tickResendCooldown,
@@ -111,6 +119,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       timer.cancel();
       return;
     }
+
     if (_resendCooldownSeconds <= 1) {
       timer.cancel();
       setState(() {
@@ -118,6 +127,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       });
       return;
     }
+
     setState(() {
       _resendCooldownSeconds--;
     });
@@ -126,9 +136,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _verify() async {
     if (_isVerifying || _isResending) return;
 
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final mobile = widget.phoneNumber?.trim();
 
@@ -147,6 +155,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     try {
       final code = _codeController.text.trim();
+
       switch (widget.purpose) {
         case OtpPurpose.phoneVerification:
           await _authService.verifyOtp(
@@ -155,24 +164,35 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             code: code,
           );
           break;
+
         case OtpPurpose.passwordRecovery:
-          final resetToken = await _authService.verifyPasswordRecoveryOtp(
+          final resetToken =
+              await _authService.verifyPasswordRecoveryOtp(
             mobile: mobile,
             code: code,
           );
+
           if (!mounted) return;
+
           context.go(
             AppConstants.routeNewPassword,
-            extra: {'mobile': mobile, 'reset_token': resetToken},
+            extra: {
+              'mobile': mobile,
+              'reset_token': resetToken,
+            },
           );
           return;
+
         case OtpPurpose.phoneChange:
           await _authService.confirmMobileChange(
             newMobile: mobile,
             code: code,
           );
+
           await _sessionController.expireLocalSession();
+
           if (!mounted) return;
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -180,6 +200,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
             ),
           );
+
           context.go(AppConstants.routeLogin);
           return;
       }
@@ -205,21 +226,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         case 400:
           message = l10n.otpInvalid;
           break;
-
         case 409:
           message = widget.purpose == OtpPurpose.phoneChange
               ? l10n.mobileChangeConflict
               : l10n.accountStatusChanged;
           break;
-
         case 429:
           message = l10n.otpRateLimited;
           break;
-
         case 503:
           message = l10n.smsDeliveryUnavailable;
           break;
-
         default:
           message = error.response == null
               ? l10n.authNetworkUnavailable
@@ -229,10 +246,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (widget.purpose == OtpPurpose.phoneChange &&
           error.response?.statusCode == 401) {
         await _sessionController.expireLocalSession();
+
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.sessionExpired)),
         );
+
         context.go(AppConstants.routeLogin);
         return;
       }
@@ -245,7 +265,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = AppLocalizations.of(context).errorGeneric;
+        _errorMessage =
+            AppLocalizations.of(context).errorGeneric;
       });
     } finally {
       if (mounted) {
@@ -257,7 +278,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Future<void> _resend() async {
-    if (_isResending || _isVerifying || _resendCooldownSeconds > 0) return;
+    if (_isResending ||
+        _isVerifying ||
+        _resendCooldownSeconds > 0) {
+      return;
+    }
 
     final mobile = widget.phoneNumber?.trim();
 
@@ -279,9 +304,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         case OtpPurpose.phoneVerification:
           await _authService.resendOtp(mobile: mobile);
           break;
+
         case OtpPurpose.passwordRecovery:
           await _authService.requestPasswordReset(mobile: mobile);
           break;
+
         case OtpPurpose.phoneChange:
           await _authService.resendMobileChange();
           break;
@@ -290,11 +317,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _successMessage = AppLocalizations.of(context).otpRequestAccepted;
+        _successMessage =
+            widget.purpose == OtpPurpose.passwordRecovery
+                ? AppLocalizations.of(context).recoveryDeliveryNotice
+                : AppLocalizations.of(context).otpRequestAccepted;
       });
+
       _startResendCooldown();
     } on DioException catch (error) {
       if (!mounted) return;
+
       final l10n = AppLocalizations.of(context);
 
       setState(() {
@@ -312,7 +344,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = AppLocalizations.of(context).errorGeneric;
+        _errorMessage =
+            AppLocalizations.of(context).errorGeneric;
       });
     } finally {
       if (mounted) {
@@ -327,10 +360,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    final isRecovery = widget.purpose == OtpPurpose.passwordRecovery;
-    final isPhoneChange = widget.purpose == OtpPurpose.phoneChange;
+    final isRecovery =
+        widget.purpose == OtpPurpose.passwordRecovery;
+    final isPhoneChange =
+        widget.purpose == OtpPurpose.phoneChange;
 
     final isBusy = _isVerifying || _isResending;
+
     final resendLabel = _isResending
         ? l10n.requestingCode
         : _resendCooldownSeconds > 0
@@ -363,18 +399,22 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               const SizedBox(height: 16),
             ],
+
             if (isRecovery) ...[
               AuthNotice(message: l10n.recoveryDeliveryNotice),
               const SizedBox(height: 20),
             ],
+
             if (isPhoneChange) ...[
               AuthNotice(message: l10n.changeMobileHelp),
               const SizedBox(height: 20),
             ],
+
             if (_isRegistration) ...[
               AuthNotice(message: l10n.otpRequestAccepted),
               const SizedBox(height: 20),
             ],
+
             SwTextField(
               controller: _codeController,
               label: l10n.otpCode,
@@ -394,6 +434,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 return null;
               },
             ),
+
             if (_errorMessage != null) ...[
               const SizedBox(height: 16),
               AuthNotice(
@@ -401,18 +442,24 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 isError: true,
               ),
             ],
+
             if (_successMessage != null) ...[
               const SizedBox(height: 16),
               AuthNotice(message: _successMessage!),
             ],
+
             const SizedBox(height: 20),
+
             SwButton(
               label: l10n.verifyCode,
               onPressed: isBusy ? null : _verify,
               isLoading: _isVerifying,
             ),
+
             TextButton(
-              onPressed: isBusy || _resendCooldownSeconds > 0 ? null : _resend,
+              onPressed: isBusy || _resendCooldownSeconds > 0
+                  ? null
+                  : _resend,
               child: Text(resendLabel),
             ),
           ],
