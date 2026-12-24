@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
 
 from ..auth.dependencies import get_auth_db, has_permissions, require_roles
+from ..services.pickup_fees import latest_schedule
 from ..services.trader_dispatch import eligible_pickup_filter
 from ..schemas.pickup_request import (
     PickupAssignmentRequest,
@@ -108,6 +109,15 @@ class ClusterRunRequest(BaseModel):
     min_samples: int = Field(default=2, ge=2)
 
 
+@router.get("/fees")
+def pickup_fees(database=Depends(get_auth_db), household=Depends(require_roles("household"))):
+    """Household and combined society booking fees, in paise."""
+    try:
+        return latest_schedule(database)
+    except PyMongoError as exc:
+        raise HTTPException(503, "Could not retrieve pickup fees.") from exc
+
+
 # 1. CREATE PICKUP REQUEST
 
 @router.post(
@@ -127,9 +137,13 @@ def create_request(
         )
 
     try:
+        fees = latest_schedule(database)
+        if payload.accepted_fee_paise != fees[payload.booking_type]:
+            raise HTTPException(409, "Pickup fee changed. Review the current fee and submit again.")
         return create_pickup_request(
             database["pickup_requests"],
             payload.model_copy(update={"household_id": household["user_id"]}),
+            fee_config_version=fees["config_version"],
         )
     except PyMongoError as error:
         raise HTTPException(

@@ -13,6 +13,8 @@ class ServiceUnavailableException implements Exception {
   String toString() => message;
 }
 
+class PickupFeeChanged implements Exception {}
+
 /// API Service for Household operations.
 /// Interacts with FastAPI backend following strict security and truthful state rules.
 class HouseholdApiService {
@@ -39,6 +41,15 @@ class HouseholdApiService {
     return LocalityModel.verifiedBallariLocalities;
   }
 
+  Future<Map<String, int>> fetchPickupFees() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/pickups/fees');
+    final data = response.data!;
+    return {
+      'household': data['household'] as int,
+      'society': data['society'] as int,
+    };
+  }
+
   /// Create a new household pickup request.
   /// Calls real FastAPI POST /api/pickups.
   /// Household never enters estimated or actual weight.
@@ -57,6 +68,7 @@ class HouseholdApiService {
       }
       return PickupBookingResponse.fromJson(data);
     } on DioException catch (e) {
+      if (e.response?.statusCode == 409) throw PickupFeeChanged();
       if (e.response?.statusCode == 404) {
         throw ServiceUnavailableException(
           'Pickup booking is not available yet. The collection service is still being connected.',

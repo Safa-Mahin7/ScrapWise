@@ -217,6 +217,8 @@ void main() {
         'transaction_status': 'confirmed',
         'confirmed_at': '2026-11-27T09:00:00Z',
         'total_amount': 45,
+        'convenience_fee': 0.50,
+        'household_payout': 44.50,
         'materials': [
           {'actual_weight_kg': 5.25}
         ],
@@ -274,7 +276,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Recovered weight: 5.25 kg'), findsOneWidget);
     expect(find.text('Confirmed collections: 1'), findsOneWidget);
-    expect(find.text('Confirmed value: ₹45.00'), findsOneWidget);
+    expect(find.text('Confirmed value: ₹44.50'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

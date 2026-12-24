@@ -8,12 +8,21 @@ Database: scrapwise
 
 ## 1. Pickup Request APIs
 
+### Review booking fees
+
+An authenticated household calls `GET /api/pickups/fees` before booking.
+The initial response is `{"household":50,"society":500,"config_version":1}`.
+The amounts are integer paise. One society booking covers the entire group at
+a single collection point, with one organiser responsible for confirmation.
+
 ### Create pickup request
 POST /api/pickups
 
 Request:
 {
   "household_id": "H001",
+  "booking_type": "household",
+  "accepted_fee_paise": 50,
   "locality_id": "BALLARI-1",
   "latitude": 15.1394,
   "longitude": 76.9214,
@@ -24,7 +33,9 @@ Request:
 }
 
 Rules:
-- Household does not enter estimated weight.
+- Enter `household` or `society` as the booking type. Always include the integer fee shown to the user.
+- A missing quote returns 422. A stale or mismatched quote returns 409. Refresh the quote and ask the household to review it before submitting again.
+- The household does not enter estimated weight.
 - Request status starts as pending.
 - GPS coordinates are required for DBSCAN clustering.
 
@@ -72,7 +83,7 @@ Request:
 
 Rules:
 - Collector physically weighs the materials.
-- Backend calculates the total amount.
+- The server calculates gross `total_amount`, quoted `convenience_fee` and `household_payout` in rupees. The quote is locked at booking time. No fee is posted during weighing.
 - Initial status is awaiting_household_confirmation.
 
 ### Household confirms
@@ -82,6 +93,10 @@ Request:
 {
   "household_id": "H001"
 }
+
+Confirmation returns the gross amount, fee and net payout. Only the first
+successful confirmation commits a fee and a reward event. A repeat request
+returns 409. `GET /api/transactions/my` also returns the breakdown.
 
 ### Household disputes
 POST /api/transactions/{transaction_id}/dispute

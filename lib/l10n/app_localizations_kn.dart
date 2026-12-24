@@ -1804,4 +1804,50 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get notProvided => 'ನೀಡಲಾಗಿಲ್ಲ';
+
+  @override
+  String get pickupBookingType => 'ಬುಕಿಂಗ್ ಪ್ರಕಾರ';
+
+  @override
+  String get societyBooking => 'ಸೊಸೈಟಿ ಸಂಗ್ರಹ';
+
+  @override
+  String get societyBookingHelp =>
+      'ಒಬ್ಬ ಆಯೋಜಕರು ಗುಂಪಿಗೆ ಒಂದೇ ಸಂಗ್ರಹವನ್ನು ಕಾಯ್ದಿರಿಸಿ ಒಟ್ಟು ಪಾವತಿಯನ್ನು ದೃಢಪಡಿಸುತ್ತಾರೆ.';
+
+  @override
+  String get convenienceFee => 'ಸೇವಾ ಶುಲ್ಕ';
+
+  @override
+  String get netPayout => 'ನಿವ್ವಳ ಪಾವತಿ';
+
+  @override
+  String get pickupFeeHelp =>
+      'ಮನೆಯವರು ಸಂಗ್ರಹವನ್ನು ದೃಢಪಡಿಸಿದಾಗ ಗುಜರಿ ಮೌಲ್ಯದಿಂದ ಈ ಶುಲ್ಕವನ್ನು ಒಮ್ಮೆ ಕಡಿತ ಮಾಡುತ್ತೇವೆ. ಮೌಲ್ಯವು ಶುಲ್ಕದಷ್ಟೇ ಅಥವಾ ಕಡಿಮೆ ಇದ್ದರೆ ಶುಲ್ಕವಿಲ್ಲ.';
+
+  @override
+  String get pickupFeeChanged =>
+      'ಶುಲ್ಕ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಸಲ್ಲಿಸುವ ಮೊದಲು ಹೊಸ ಮೊತ್ತ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get feeSettlements => 'ಶುಲ್ಕ ಪಾವತಿಗಳು';
+
+  @override
+  String get traderCharge => 'ಪ್ರತಿ ಸಂಗ್ರಹಕ್ಕೆ ವ್ಯಾಪಾರಿ ಶುಲ್ಕ';
+
+  @override
+  String get withheldFees => 'ಪಾವತಿಯಲ್ಲಿ ಕಡಿತವಾದ ಶುಲ್ಕ';
+
+  @override
+  String get legacyTraderFee => 'ಹಿಂದಿನ ವ್ಯಾಪಾರಿ ಶುಲ್ಕಗಳು';
+
+  @override
+  String get settlementDue => 'ಕಳುಹಿಸಬೇಕಾದ ಮೊತ್ತ';
+
+  @override
+  String get feeSettlementHelp =>
+      'ಮನೆಯ ಪಾವತಿಯಲ್ಲಿ ಕಡಿತವಾದ ಶುಲ್ಕವನ್ನು ವ್ಯಾಪಾರಿ ScrapWise ಗೆ ಕಳುಹಿಸುತ್ತಾರೆ. ವ್ಯಾಪಾರಿ ಮತ್ತು ಸಂಗ್ರಾಹಕರಿಗೆ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವಿಲ್ಲ. ಪಾವತಿಗಳನ್ನು ಕೈಯಾರೆ ದಾಖಲಿಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String get grossScrapValue => 'ಗುಜರಿಯ ಒಟ್ಟು ಮೌಲ್ಯ';
 }

@@ -1809,4 +1809,50 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get notProvided => 'నమోదు లేదు';
+
+  @override
+  String get pickupBookingType => 'బుకింగ్ రకం';
+
+  @override
+  String get societyBooking => 'సొసైటీ సేకరణ';
+
+  @override
+  String get societyBookingHelp =>
+      'ఒక నిర్వాహకుడు సమూహానికి ఒకే సేకరణను బుక్ చేసి మొత్తం చెల్లింపును నిర్ధారిస్తారు.';
+
+  @override
+  String get convenienceFee => 'సౌకర్య రుసుము';
+
+  @override
+  String get netPayout => 'నికర చెల్లింపు';
+
+  @override
+  String get pickupFeeHelp =>
+      'ఇంటివారు సేకరణను నిర్ధారించినప్పుడు స్క్రాప్ విలువ నుండి ఈ రుసుము ఒకసారి తీసివేస్తాం. విలువ రుసుముకు సమానమైనా తక్కువైనా రుసుము లేదు.';
+
+  @override
+  String get pickupFeeChanged =>
+      'రుసుము మారింది. మళ్లీ పంపే ముందు కొత్త మొత్తాన్ని చూడండి.';
+
+  @override
+  String get feeSettlements => 'రుసుము చెల్లింపులు';
+
+  @override
+  String get traderCharge => 'ఒక్కో సేకరణకు వ్యాపారి రుసుము';
+
+  @override
+  String get withheldFees => 'చెల్లింపుల నుండి తీసిన రుసుము';
+
+  @override
+  String get legacyTraderFee => 'గత వ్యాపారి రుసుములు';
+
+  @override
+  String get settlementDue => 'పంపాల్సిన మొత్తం';
+
+  @override
+  String get feeSettlementHelp =>
+      'ఇంటివారి చెల్లింపు నుండి తీసిన రుసుమును వ్యాపారి ScrapWise కు పంపుతారు. వ్యాపారికి, సేకరణదారుకు అదనపు రుసుము లేదు. చెల్లింపులు చేతితో నమోదు చేస్తారు.';
+
+  @override
+  String get grossScrapValue => 'స్క్రాప్ మొత్తం విలువ';
 }

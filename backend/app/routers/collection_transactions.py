@@ -131,6 +131,7 @@ def create_transaction(
                 transaction_payload,
                 session=session,
                 transaction_id=transaction_id,
+                pickup=pickup,
             )
 
         with database.client.start_session() as session:
@@ -186,13 +187,11 @@ def confirm_household_transaction(
         if transaction is None or transaction.get("household_id") != household["user_id"]:
             raise HTTPException(status_code=404, detail="Transaction not found")
 
-        pickup = database["pickup_requests"].find_one({
-            "request_id": transaction["request_id"],
-        })
-        # Missing legacy pickup evidence must reconcile rather than block confirmation.
-        pickup = pickup or {}
-
         def complete(session):
+            pickup = database["pickup_requests"].find_one(
+                {"request_id": transaction["request_id"], "household_id": household["user_id"]},
+                session=session,
+            ) or {}
             confirm_transaction(
                 database["collection_transactions"],
                 transaction_id,
@@ -204,19 +203,25 @@ def confirm_household_transaction(
                 session=session,
             )
             create_completion_records(database, confirmed, pickup, session)
+            return confirmed
 
         with database.client.start_session() as session:
-            session.with_transaction(complete)
+            confirmed = session.with_transaction(complete)
         process_pending_reward_events(database)
 
         return {
             "message": "Transaction confirmed successfully.",
             "transaction_id": transaction_id,
             "transaction_status": "confirmed",
+            "total_amount": confirmed["total_amount"],
+            "convenience_fee": confirmed.get("convenience_fee", 0),
+            "household_payout": confirmed.get("household_payout", confirmed["total_amount"]),
         }
 
     except HTTPException:
         raise
+    except DuplicateKeyError as error:
+        raise HTTPException(409, "Collection has already been assessed.") from error
     except ValueError as error:
         raise HTTPException(
             status_code=409,

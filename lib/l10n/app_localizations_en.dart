@@ -1809,4 +1809,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notProvided => 'Not provided';
+
+  @override
+  String get pickupBookingType => 'Booking type';
+
+  @override
+  String get societyBooking => 'Society pickup';
+
+  @override
+  String get societyBookingHelp =>
+      'One organiser books a single collection and confirms one combined payout for the group.';
+
+  @override
+  String get convenienceFee => 'Convenience fee';
+
+  @override
+  String get netPayout => 'Net payout';
+
+  @override
+  String get pickupFeeHelp =>
+      'We deduct this fee once from the scrap value when the household confirms collection. We waive it if the value is at or below the fee.';
+
+  @override
+  String get pickupFeeChanged =>
+      'The fee changed. Review the new amount before submitting again.';
+
+  @override
+  String get feeSettlements => 'Fee settlements';
+
+  @override
+  String get traderCharge => 'Trader fee per pickup';
+
+  @override
+  String get withheldFees => 'Fees withheld from payouts';
+
+  @override
+  String get legacyTraderFee => 'Previous trader fees';
+
+  @override
+  String get settlementDue => 'Amount to forward';
+
+  @override
+  String get feeSettlementHelp =>
+      'The trader forwards the fee withheld from the household payout to ScrapWise. Traders and collectors pay no extra fee. Payments are recorded manually.';
+
+  @override
+  String get grossScrapValue => 'Gross scrap value';
 }

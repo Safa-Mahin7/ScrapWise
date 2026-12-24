@@ -665,7 +665,7 @@ def list_trader_opportunities(
     docs = list(
         database["pickup_requests"].find(query, {
             "_id": 0, "request_id": 1, "locality_id": 1, "materials": 1,
-            "preferred_date": 1, "preferred_time_slot": 1,
+            "preferred_date": 1, "preferred_time_slot": 1, "booking_type": 1,
         }).sort([("created_at", 1), ("request_id", 1)]).skip(offset).limit(limit + 1)
     )
     return {"count": len(docs[:limit]), "opportunities": docs[:limit], "has_more": len(docs) > limit}
@@ -750,7 +750,7 @@ def get_trader_workspace(
         eligible = {"$and": [eligible, criteria]}
     public_fields = {
         "_id": 0, "request_id": 1, "locality_id": 1, "materials": 1,
-        "preferred_date": 1, "preferred_time_slot": 1,
+        "preferred_date": 1, "preferred_time_slot": 1, "booking_type": 1,
     }
     demand_cells = []
     invalid_demand_coordinates = 0
@@ -825,6 +825,8 @@ def get_trader_workspace(
                 "input": "$transaction", "as": "tx", "in": {
                     "status": "$$tx.transaction_status", "amount": "$$tx.total_amount",
                     "weighed_at": "$$tx.weighed_at",
+                    "convenience_fee": "$$tx.convenience_fee",
+                    "household_payout": "$$tx.household_payout",
                     "materials": {"$map": {
                         "input": {"$ifNull": ["$$tx.materials", []]}, "as": "line",
                         "in": {"material_type": "$$line.material_type",
@@ -912,7 +914,8 @@ def get_trader_analytics(
             "confirmed": [
                 {"$match": {"transaction.transaction_status": "confirmed"}},
                 {"$group": {"_id": None, "count": {"$sum": 1},
-                            "payout": {"$sum": "$transaction.total_amount"},
+                            "payout": {"$sum": {"$ifNull": ["$transaction.household_payout",
+                                                                   "$transaction.total_amount"]}},
                             "kg": {"$sum": {"$sum": "$transaction.materials.actual_weight_kg"}}}},
             ],
             "localities": by_weight("$locality_id"),
@@ -946,6 +949,7 @@ def list_collector_assigned_pickups(
             "_id": 0, "request_id": 1, "household_id": 1, "locality_id": 1,
             "latitude": 1, "longitude": 1, "preferred_date": 1,
             "preferred_time_slot": 1, "materials": 1, "notes": 1,
+            "booking_type": 1, "accepted_fee_paise": 1, "assigned_trader_id": 1,
             "created_at": 1,
         }).sort("preferred_date", 1)
     )
@@ -958,6 +962,8 @@ def list_collector_assigned_pickups(
         if isinstance(row.get("mobile"), str)
     }
     for doc in docs:
+        if not doc.pop("assigned_trader_id", None):
+            doc["accepted_fee_paise"] = 0
         doc["household_mobile"] = contacts.get(doc["household_id"])
     return {"pickups": docs}
 
@@ -974,6 +980,7 @@ def list_collector_history(
     rows = list(transactions.find(scope, {
         "_id": 0, "transaction_id": 1, "locality_id": 1, "weighed_at": 1,
         "materials": 1, "total_amount": 1, "transaction_status": 1,
+        "booking_type": 1, "convenience_fee": 1, "household_payout": 1,
     }).sort([("weighed_at", DESCENDING), ("transaction_id", DESCENDING)])
         .skip(offset).limit(limit + 1))
     trader_id = collector.get("invited_by_user_id")

@@ -85,6 +85,7 @@ def main():
 
     for request_id, latitude, longitude in demo_requests:
         payload = PickupRequestCreate(
+            accepted_fee_paise=50,
             household_id=request_id,
             locality_id="DEMO-BALLARI-1",
             latitude=latitude,
@@ -94,7 +95,7 @@ def main():
             materials=["paper", "plastic"],
         )
 
-        create_pickup_request(pickups, payload)
+        create_pickup_request(pickups, payload, fee_config_version=1)
 
     print("Pickup requests created:", len(pickups.documents))
 

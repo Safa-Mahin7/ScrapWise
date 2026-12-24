@@ -29,6 +29,7 @@ void main() {
     test('serializes materials as a list of strings, never requesting weight',
         () {
       final request = PickupBookingRequest(
+        acceptedFeePaise: 50,
         householdId: 'user-h123',
         localityId: 'cowl_bazar',
         latitude: 15.13649,
@@ -43,6 +44,8 @@ void main() {
       final json = request.toJson();
 
       expect(json['materials'], ['newspaper', 'PET_plastic']);
+      expect(json['booking_type'], 'household');
+      expect(json['accepted_fee_paise'], 50);
       expect(json['materials'], isNot(contains('requested_materials')));
       expect(json.containsKey('estimated_weight'), isFalse);
       expect(json.containsKey('actual_weight'), isFalse);
@@ -224,6 +227,7 @@ void main() {
       final service = HouseholdApiService(dio: dio);
       final result = await service.createPickupRequest(
         PickupBookingRequest(
+          acceptedFeePaise: 50,
           householdId: 'H123',
           localityId: 'cowl_bazar',
           latitude: 15.136,

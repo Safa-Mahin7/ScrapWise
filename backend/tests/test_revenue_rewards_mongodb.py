@@ -101,6 +101,9 @@ def test_fee_assessment_duplicate_confirmation_and_indexes(isolated_database):
         "assigned_trader_id": "trader-1",
         "assigned_collector_id": "collector-1",
         "collection_transaction_id": "tx-1",
+        "booking_type": "household",
+        "accepted_fee_paise": 50,
+        "fee_config_version": 1,
         "status": "pending",
     })
     db["collection_transactions"].insert_one({
@@ -109,6 +112,9 @@ def test_fee_assessment_duplicate_confirmation_and_indexes(isolated_database):
         "household_id": "household-1",
         "collector_id": "collector-1",
         "total_amount": 25.0,
+        "booking_type": "household",
+        "convenience_fee": 0.50,
+        "household_payout": 24.50,
         "transaction_status": "awaiting_household_confirmation",
     })
 
@@ -127,6 +133,11 @@ def test_fee_assessment_duplicate_confirmation_and_indexes(isolated_database):
     assessment = db["platform_fee_assessments"].find_one({"transaction_id": "tx-1"})
     assert assessment["fee_amount"] == 0.50
     assert assessment["config_version"] == 1
+    assert assessment["fee_payer"] == "household"
+    summary = trader_fees(database=db, trader={"user_id": "trader-1"})
+    assert summary["fee_per_pickup"] == 0
+    assert summary["household_fees_withheld"] == summary["settlement_due"] == 0.50
+    assert "household_id" not in summary["assessments"][0]
 
     with pytest.raises(ValueError):
         confirm_transaction(db["collection_transactions"], "tx-1", "household-1")
@@ -504,11 +515,12 @@ def test_atomic_fee_campaign_coupon_mutations(isolated_database):
     now = datetime.now(timezone.utc)
 
     fee = update_fee_config(
-        FeeUpdate(fee_amount=0.75, reason="Verified configuration update"),
+        FeeUpdate(fee_amount=0.75, society_fee_amount=6, reason="Verified configuration update"),
         database=db,
         admin=_admin(),
     )
     assert fee["fee_amount"] == 0.75
+    assert fee["society_fee_amount"] == 6
     assert db["platform_fee_configs"].count_documents({"config_version": fee["config_version"]}) == 1
     assert db["admin_audit_logs"].count_documents({
         "action": "platform_fee_config_updated",

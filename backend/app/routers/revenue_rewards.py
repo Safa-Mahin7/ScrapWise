@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from ..auth.dependencies import get_auth_db, has_permissions, require_roles
+from ..services.pickup_fees import paise, schedule
 from ..services.scrap_price_service import record_audit_event
 from ..services.revenue_rewards_service import (
     ensure_default_fee_and_campaigns,
@@ -24,6 +25,7 @@ class StrictInput(BaseModel):
 
 
 class FeeUpdate(StrictInput):
+    society_fee_amount: Decimal | None = Field(default=None, ge=0, le=100000, decimal_places=2)
     fee_amount: Decimal = Field(ge=0, le=100000, decimal_places=2)
     reason: str = Field(min_length=3, max_length=500)
 
@@ -109,6 +111,9 @@ def admin_revenue(database=Depends(get_auth_db), admin=Depends(require_roles("ad
         {"assessment_status": {"$ne": "reconciliation_required"}}, {"_id": 0}
     ))
     payments = list(database["platform_fee_payments"].find({}, {"_id": 0}))
+    by_type = {kind: sum(paise(a["fee_amount"]) for a in assessments
+                         if a.get("fee_payer") == "household" and a.get("booking_type") == kind) / 100
+               for kind in ("household", "society")}
     active_payments = [p for p in payments if not p.get("reversed")]
     reversed = [p for p in payments if p.get("reversed")]
     assessed = round(sum(float(a["fee_amount"]) for a in assessments), 2)
@@ -135,6 +140,8 @@ def admin_revenue(database=Depends(get_auth_db), admin=Depends(require_roles("ad
     return {
         "total_completed_pickups": database["collection_transactions"].count_documents({"transaction_status": "confirmed"}),
         "assessed_revenue": assessed,
+        "assessed_by_booking_type": by_type,
+        "legacy_assessed": round(assessed - sum(by_type.values()), 2),
         "paid_revenue": paid,
         "pending_revenue": round(assessed - paid, 2),
         "fee_assessment_count": len(assessments),
@@ -152,7 +159,10 @@ def read_fee_config(database=Depends(get_auth_db), admin=Depends(require_roles("
     _admin(database, admin, "revenue:manage")
     config = get_current_fee(database)
     history = list(database["platform_fee_configs"].find({}, {"_id": 0}).sort("config_version", -1))
-    return {"current": {k: v for k, v in config.items() if k != "_id"}, "history": history}
+    fees = schedule(config)
+    return {"current": {**{k: v for k, v in config.items() if k != "_id"},
+                        "fee_payer": "household", "fee_amount": fees["household"] / 100,
+                        "society_fee_amount": fees["society"] / 100}, "history": history}
 
 
 @router.post("/admin/fee-config")
@@ -170,14 +180,19 @@ def update_fee_config(payload: FeeUpdate, database=Depends(get_auth_db), admin=D
         )
         if current is None:
             raise HTTPException(503, "Fee configuration is not initialized.")
-        if amount == float(current["fee_amount"]):
+        fees = schedule(current)
+        society = (fees["society"] / 100 if payload.society_fee_amount is None
+                   else paise(payload.society_fee_amount) / 100)
+        if paise(amount) == fees["household"] and paise(society) == fees["society"]:
             raise HTTPException(409, "Fee amount is unchanged.")
         version = int(current["config_version"]) + 1
         try:
             database["platform_fee_configs"].insert_one({
                 "config_id": str(uuid4()),
                 "config_version": version,
+                "fee_payer": "household",
                 "fee_amount": amount,
+                "society_fee_amount": society,
                 "currency": "INR",
                 "changed_by": admin["user_id"],
                 "change_reason": payload.reason,
@@ -191,12 +206,15 @@ def update_fee_config(payload: FeeUpdate, database=Depends(get_auth_db), admin=D
             admin["user_id"],
             "platform_fee_config_updated",
             "platform_fee_configs",
-            {"fee_amount": amount, "config_version": version, "reason": payload.reason},
+            {"fee_amount": amount, "society_fee_amount": society, "fee_payer": "household",
+             "config_version": version, "reason": payload.reason},
             session=session,
         )
         result.update({
             "config_version": version,
             "fee_amount": amount,
+            "society_fee_amount": society,
+            "fee_payer": "household",
             "effective_from": now,
         })
 
@@ -213,10 +231,11 @@ def update_fee_config(payload: FeeUpdate, database=Depends(get_auth_db), admin=D
 @router.get("/trader/fees")
 def trader_fees(database=Depends(get_auth_db), trader=Depends(require_roles("trader"))):
     assessments = list(database["platform_fee_assessments"].find(
-        {"trader_id": trader["user_id"]}, {"_id": 0}
+        {"trader_id": trader["user_id"]}, {"_id": 0, "household_id": 0}
     ).sort("assessed_at", -1))
     payments = list(database["platform_fee_payments"].find(
-        {"trader_id": trader["user_id"]}, {"_id": 0}
+        {"trader_id": trader["user_id"]},
+        {"_id": 0, "payment_reference": 1, "payment_date": 1, "amount": 1, "reversed": 1}
     ).sort("payment_date", -1))
     assessed = round(sum(float(a["fee_amount"]) for a in assessments), 2)
     paid = round(sum(float(p["amount"]) for p in payments if not p.get("reversed")), 2)
@@ -227,10 +246,15 @@ def trader_fees(database=Depends(get_auth_db), trader=Depends(require_roles("tra
                 "role": "collector", "invited_by_user_id": trader["user_id"],
             })},
         }),
-        "fee_per_pickup": float(get_current_fee(database)["fee_amount"]),
+        "fee_per_pickup": 0.0,
+        "household_fees_withheld": sum(paise(a["fee_amount"]) for a in assessments
+                                       if a.get("fee_payer") == "household") / 100,
+        "legacy_trader_fees": sum(paise(a["fee_amount"]) for a in assessments
+                                  if a.get("fee_payer") != "household") / 100,
         "total_assessed": assessed,
         "total_paid": paid,
         "outstanding": round(assessed - paid, 2),
+        "settlement_due": round(assessed - paid, 2),
         "assessments": assessments,
         "payments": payments,
     }

@@ -113,6 +113,9 @@ class FakeCollection:
         return True
 
     def find_one(self, query, projection=None, **kwargs):
+        if kwargs.get('sort'):
+            cursor = self.find(query, projection).sort(*kwargs['sort'][0])
+            return next(iter(cursor), None)
         document = next(
             (deepcopy(x) for x in self.items if self._match(x, query)),
             None,
@@ -293,6 +296,7 @@ def issue_test_session(
 
 def pickup_payload(household_id, **overrides):
     return {
+        'accepted_fee_paise': 50,
         'household_id': household_id,
         'locality_id': 'cowl_bazar',
         'latitude': 15.13649,
@@ -968,3 +972,81 @@ def test_unverified_trader_cannot_assign_unclaimed_pickup(environment):
     )
     assert response.status_code == 403
     assert 'assigned_collector_id' not in db['pickup_requests'].find_one({'request_id': 'pickup-1'})
+
+
+def test_household_fee_consent_and_access(environment):
+    client = environment
+    headers = bearer(issue_test_session('household', 'h'))
+    trader = bearer(issue_test_session('trader', 't'))
+    assert client.get('/api/pickups/fees', headers=trader).status_code == 403
+    prices = client.get('/api/pickups/fees', headers=headers).json()
+    assert prices['household'] == 50 and prices['society'] == 500
+    data = pickup_payload('h', booking_type='society')
+    assert client.post('/api/pickups', headers=headers, json=data).status_code == 409
+    data.pop('accepted_fee_paise')
+    assert client.post('/api/pickups', headers=headers, json=data).status_code == 422
+    for overrides in [{'booking_type': 'other'}, {'accepted_fee_paise': -1},
+                      {'accepted_fee_paise': True}, {'accepted_fee_paise': 50.01}]:
+        assert client.post('/api/pickups', headers=headers,
+                           json=pickup_payload('h', **overrides)).status_code == 422
+    assert not db['pickup_requests'].items
+
+
+@pytest.mark.parametrize('kind, quote, fee', [('household', 50, 0.5), ('society', 500, 5)])
+def test_single_booking_fee_locked_until_household_decision(environment, kind, quote, fee):
+    client = environment
+    home = bearer(issue_test_session('household', 'h'))
+    trader = bearer(issue_test_session('trader', 't'))
+    collector = bearer(issue_test_session('collector', 'c', invited_by_user_id='t'))
+    booking = pickup_payload('h', booking_type=kind, accepted_fee_paise=quote,
+                             fee_payer='trader', fee_config_version=99)
+    created = client.post('/api/pickups', headers=home, json=booking)
+    assert created.status_code == 201, created.text
+    rid = created.json()['request_id']
+    # A later price change must not affect an accepted quote.
+    db['platform_fee_configs'].insert_one({
+        'fee_payer': 'household', 'fee_amount': 1, 'society_fee_amount': 7, 'config_version': 2,
+    })
+    assert client.post('/api/pickups', headers=home, json=booking).status_code == 409
+    assert client.post(f'/api/pickups/{rid}/assignment', headers=trader,
+                       json={'collector_id': 'c'}).status_code == 200
+    payload = transaction_payload(rid, 'h', 'c', 'c', 'collector_self',
+                                  total_amount=9, convenience_fee=0, household_payout=9999)
+    # Two independently priced lines still produce one fee.
+    payload['materials'].append({'material_type': 'newspaper', 'actual_weight_kg': 27.5,
+                                 'agreed_rate_per_kg': 10})
+    weighed = client.post('/api/transactions', headers=collector, json=payload)
+    assert weighed.status_code == 201, weighed.text
+    tx = weighed.json()
+    assert tx['total_amount'] == 300 and tx['convenience_fee'] == fee
+    assert tx['household_payout'] == 300 - fee
+    assert not db['platform_fee_assessments'].items
+    path = '/api/transactions/' + tx['transaction_id'] + '/confirm'
+    decision = {'household_id': 'h'}
+    assert client.post(path, headers=collector, json=decision).status_code == 403
+    result = client.post(path, headers=home, json=decision)
+    assert result.status_code == 200, result.text
+    assert result.json()['household_payout'] == 300 - fee
+    assert client.post(path, headers=home, json=decision).status_code == 409
+    assessment, = db['platform_fee_assessments'].items
+    assert assessment['fee_amount'] == fee and assessment['fee_payer'] == 'household'
+    assert assessment['config_version'] == 0 and assessment['trader_id'] == 't'
+    assert len(db['reward_events'].items) == 1
+    assert not db['platform_fee_payments'].items
+
+
+def test_dispute_never_deducts_the_quoted_fee(environment):
+    client = environment
+    home = bearer(issue_test_session('household', 'h'))
+    collector = bearer(issue_test_session('collector', 'c', invited_by_user_id='t'))
+    seed_pickup('request', 'h', collector_id='c')
+    db['pickup_requests'].items[0].update(assigned_trader_id='t', accepted_fee_paise=50)
+    tx = client.post('/api/transactions', headers=collector, json=transaction_payload(
+        'request', 'h', 'c', 'c', 'collector_self')).json()
+    assert tx['convenience_fee'] == 0.5
+    path = '/api/transactions/' + tx['transaction_id']
+    for action, status in [('dispute', 200), ('confirm', 409)]:
+        assert client.post(f'{path}/{action}', headers=home,
+                           json={'household_id': 'h'}).status_code == status
+    assert not db['platform_fee_assessments'].items and not db['reward_events'].items
+    assert db['collection_transactions'].items[0]['convenience_fee'] == 0

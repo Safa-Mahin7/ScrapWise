@@ -130,6 +130,7 @@ class _TraderOpportunitiesState extends State<TraderOpportunities> {
                   title: Text(row['locality_id'] as String),
                   subtitle: Text([
                     row['request_id'],
+                    if (row['booking_type'] == 'society') s.societyBooking,
                     row['preferred_date'],
                     pickupTimeSlot(
                         context, row['preferred_time_slot'] as String),
@@ -236,6 +237,11 @@ Future<bool> showWeighingForm(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (pickup['booking_type'] == 'society') Text(s.societyBooking),
+                        if (pickup['accepted_fee_paise'] case final int quote) ...[
+                          Text('${s.convenienceFee} ₹${(quote / 100).toStringAsFixed(2)}'),
+                          Text(s.pickupFeeHelp),
+                        ],
                         if (pickup['notes'] case final String notes)
                           Text(notes),
                         for (final material in materials) ...[

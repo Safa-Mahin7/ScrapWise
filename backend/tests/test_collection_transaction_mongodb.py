@@ -604,7 +604,11 @@ def test_trader_coverage_request_keeps_unverified_trader_out_until_review(
     admin = {"Authorization": "Bearer inventory-admin"}
     household = {"Authorization": "Bearer inventory-household"}
     collector = {"Authorization": "Bearer inventory-collector"}
+    fees = api.get("/api/pickups/fees", headers=household)
+    assert fees.status_code == 200
+    assert fees.json()["society"] == 500
     booking = api.post("/api/pickups", headers=household, json={
+        "booking_type": "society", "accepted_fee_paise": 500,
         "household_id": "inventory-household", "locality_id": "cowl_bazar",
         "latitude": 15.13649, "longitude": 76.91, "preferred_date": "2026-11-29",
         "preferred_time_slot": "morning", "materials": ["newspaper"], "notes": "Private fixture note",
@@ -679,6 +683,12 @@ def test_trader_coverage_request_keeps_unverified_trader_out_until_review(
     assert overview["balances"][0]["grams"] == 2500
     recorded = api.get("/api/transactions/my", headers=household).json()[0]
     assert recorded["total_amount"] == 25
+    expected_fee = 0 if assignment_mode == "legacy-admin" else 5
+    assert recorded["convenience_fee"] == expected_fee
+    assert recorded["household_payout"] == 25 - expected_fee
+    charge = db.platform_fee_assessments.find_one({"transaction_id": transaction_id})
+    assert charge["fee_payer"] == "household"
+    assert charge["fee_amount"] == expected_fee
     assert recorded["transaction_status"] == "confirmed"
 
 

@@ -106,7 +106,6 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _Page.opportunities ||
         _Page.collections ||
         _Page.team ||
-        _Page.fees ||
         _Page.map ||
         _Page.profile =>
           true,
@@ -137,7 +136,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _Page.collections => _s.traderDeskManagement,
         _Page.team => _s.traderDeskTeam,
         _Page.inventory => _s.inventoryTitle,
-        _Page.fees => _s.platformFees,
+        _Page.fees => _s.feeSettlements,
         _Page.map => _s.collectionIntelligence,
         _Page.forecast => _s.intelForecast,
         _Page.market => _s.traderDeskMarket,
@@ -311,12 +310,16 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              Text(_s.feeSettlementHelp),
+              const SizedBox(height: 16),
               Wrap(spacing: 12, runSpacing: 12, children: [
                 _metricCard(_s.completedPickups, '${data['completed_pickups'] ?? 0}'),
-                _metricCard(_s.feePerPickup, currency.format((data['fee_per_pickup'] as num?)?.toDouble() ?? 0)),
-                _metricCard(_s.assessed, currency.format((data['total_assessed'] as num?)?.toDouble() ?? 0)),
-                _metricCard(_s.paid, currency.format((data['total_paid'] as num?)?.toDouble() ?? 0)),
-                _metricCard(_s.outstandingBalance, currency.format((data['outstanding'] as num?)?.toDouble() ?? 0)),
+                _metricCard(_s.traderCharge, currency.format(data['fee_per_pickup'] ?? 0)),
+                _metricCard(_s.withheldFees, currency.format(data['household_fees_withheld'] ?? 0)),
+                if ((data['legacy_trader_fees'] as num? ?? 0) > 0)
+                  _metricCard(_s.legacyTraderFee, currency.format(data['legacy_trader_fees'])),
+                _metricCard(_s.paid, currency.format(data['total_paid'] ?? 0)),
+                _metricCard(_s.settlementDue, currency.format(data['settlement_due'] ?? 0)),
               ]),
               const SizedBox(height: 20),
               Text(_s.feeAssessmentHistory, style: Theme.of(context).textTheme.titleMedium),
@@ -325,9 +328,9 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
                 ListTile(
                   leading: const Icon(Icons.receipt_long_outlined),
                   title: Text('${_s.transaction} ${row['transaction_id'] ?? ''}'),
-                  subtitle: Text((row['assessment_status'] as String?) == 'pending'
-                      ? _s.hhPending
-                      : row['assessment_status'] as String? ?? ''),
+                  subtitle: Text(row['fee_payer'] != 'household'
+                      ? _s.legacyTraderFee
+                      : row['booking_type'] == 'society' ? _s.societyBooking : _s.hhHousehold),
                   trailing: Text(currency.format((row['fee_amount'] as num?)?.toDouble() ?? 0)),
                 ),
               const SizedBox(height: 20),
@@ -606,6 +609,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
   String _schedule(_Row row) {
     final value = DateTime.tryParse(row['preferred_date']?.toString() ?? '');
     return [
+      if (row['booking_type'] == 'society') _s.societyBooking,
       if (value != null)
         MaterialLocalizations.of(context).formatMediumDate(value),
       if (row['preferred_time_slot'] case final String slot)
@@ -862,8 +866,13 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
                     .toString())),
             if (row['transaction'] case final _Row tx) ...[
               ListTile(
-                  title: Text(_s.hhDecisionTotal(_num(tx['amount']))),
-                  subtitle: Text(tx['weighed_at']?.toString() ?? '')),
+                  title: Text('${_s.grossScrapValue} ₹${_num(tx['amount'])}'),
+                  subtitle: Text([
+                    tx['weighed_at']?.toString() ?? '',
+                    if (tx['household_payout'] is num)
+                      '${_s.convenienceFee} ₹${_num(tx['convenience_fee'])} · '
+                      '${_s.netPayout} ₹${_num(tx['household_payout'])}',
+                  ].join('\n'))),
               for (final line in _rows(tx['materials']))
                 ListTile(
                     title: Text(

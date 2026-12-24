@@ -3469,6 +3469,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not provided'**
   String get notProvided;
+
+  /// No description provided for @pickupBookingType.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking type'**
+  String get pickupBookingType;
+
+  /// No description provided for @societyBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Society pickup'**
+  String get societyBooking;
+
+  /// No description provided for @societyBookingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One organiser books a single collection and confirms one combined payout for the group.'**
+  String get societyBookingHelp;
+
+  /// No description provided for @convenienceFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Convenience fee'**
+  String get convenienceFee;
+
+  /// No description provided for @netPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Net payout'**
+  String get netPayout;
+
+  /// No description provided for @pickupFeeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'We deduct this fee once from the scrap value when the household confirms collection. We waive it if the value is at or below the fee.'**
+  String get pickupFeeHelp;
+
+  /// No description provided for @pickupFeeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee changed. Review the new amount before submitting again.'**
+  String get pickupFeeChanged;
+
+  /// No description provided for @feeSettlements.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee settlements'**
+  String get feeSettlements;
+
+  /// No description provided for @traderCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Trader fee per pickup'**
+  String get traderCharge;
+
+  /// No description provided for @withheldFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees withheld from payouts'**
+  String get withheldFees;
+
+  /// No description provided for @legacyTraderFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous trader fees'**
+  String get legacyTraderFee;
+
+  /// No description provided for @settlementDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to forward'**
+  String get settlementDue;
+
+  /// No description provided for @feeSettlementHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The trader forwards the fee withheld from the household payout to ScrapWise. Traders and collectors pay no extra fee. Payments are recorded manually.'**
+  String get feeSettlementHelp;
+
+  /// No description provided for @grossScrapValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross scrap value'**
+  String get grossScrapValue;
 }
 
 class _AppLocalizationsDelegate

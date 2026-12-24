@@ -5,6 +5,7 @@ from uuid import uuid4
 from pymongo.client_session import ClientSession
 from pymongo.collection import Collection
 
+from .pickup_fees import gross_value, payout_preview
 from ..schemas.collection_transaction import (
     CollectionTransactionCreate
 )
@@ -22,6 +23,7 @@ def create_collection_transaction(
         payload,
         session=None,
         transaction_id=None,
+        pickup={},
     )
 
 
@@ -31,12 +33,14 @@ def create_claimed_collection_transaction(
     *,
     session: ClientSession,
     transaction_id: str,
+    pickup: dict,
 ) -> dict:
     return _insert_collection_transaction(
         collection,
         payload,
         session=session,
         transaction_id=transaction_id,
+        pickup=pickup,
     )
 
 
@@ -46,20 +50,14 @@ def _insert_collection_transaction(
     *,
     session: ClientSession | None,
     transaction_id: str | None,
+    pickup: dict,
 ) -> dict:
 
     data = payload.model_dump()
 
     # Calculate total on the backend.
     # Never trust a total amount sent by the frontend.
-    total_amount = round(
-        sum(
-            item["actual_weight_kg"] *
-            item["agreed_rate_per_kg"]
-            for item in data["materials"]
-        ),
-        2
-    )
+    total_amount = gross_value(data["materials"])
 
     now = datetime.now(timezone.utc)
 
@@ -67,6 +65,7 @@ def _insert_collection_transaction(
         **data,
         "transaction_id": transaction_id or str(uuid4()),
         "total_amount": total_amount,
+        **payout_preview(total_amount, pickup),
         "transaction_status": "awaiting_household_confirmation",
         "data_source": "real_collector_transaction",
         "created_at": now,
@@ -132,6 +131,8 @@ def dispute_transaction(
         {
             "$set": {
                 "transaction_status": "disputed",
+                "convenience_fee": 0.0,
+                "household_payout": None,
                 "disputed_at": datetime.now(timezone.utc),
                 "updated_at": datetime.now(timezone.utc)
             }

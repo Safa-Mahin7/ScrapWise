@@ -100,7 +100,20 @@ class _WeighingScreenState extends State<WeighingScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.collectorComplete),
-        content: Text(_totals(s)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_totals(s)),
+              if (widget.pickup['accepted_fee_paise'] case final int quote) ...[
+                const SizedBox(height: 8),
+                Text('${s.convenienceFee} ${_money(_totalAmount > quote / 100 ? quote / 100 : 0)}'),
+                Text(s.pickupFeeHelp),
+              ],
+            ],
+          ),
+        ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),

@@ -308,6 +308,7 @@ class _CollectorDashboardState extends ConsumerState<CollectorDashboard> {
           Text(localityLabel(row['locality_id']),
               style: Theme.of(context).textTheme.titleLarge),
           Text('${_date(row['preferred_date'])} · $slot · ${s.hhAssigned}'),
+          if (row['booking_type'] == 'society') Text(s.societyBooking),
           if (row['notes'] case final String notes) Text(notes),
           if (mobile != null) Text(mobile, textDirection: TextDirection.ltr),
           const SizedBox(height: 8),
@@ -374,12 +375,17 @@ class _CollectorDashboardState extends ConsumerState<CollectorDashboard> {
           context: context,
           builder: (context) => AlertDialog(
             title: Text(localityLabel(row['locality_id'])),
+            scrollable: true,
             content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(_date(row['weighed_at'])),
                   Text(status),
+                  if (row['household_payout'] case final num net) ...[
+                    Text('${s.convenienceFee} ₹${(row['convenience_fee'] as num).toStringAsFixed(2)}'),
+                    Text('${s.netPayout} ₹${net.toStringAsFixed(2)}'),
+                  ],
                   for (final line in materials)
                     Text(
                         "${bookingMaterialLabel(line['material_type'] as String)} ? ${s.collectionWeightValue(line['actual_weight_kg'].toString())}"),
@@ -414,6 +420,8 @@ class _CollectorDashboardState extends ConsumerState<CollectorDashboard> {
                 (line) => bookingMaterialLabel(line['material_type'] as String))
             .join(', '),
         '${s.collectionWeightValue(weight.toStringAsFixed(2))} · ₹${(row['total_amount'] as num).toStringAsFixed(2)}',
+        if (row['household_payout'] case final num net)
+          '${s.netPayout} ₹${net.toStringAsFixed(2)}',
       ].join('\n')),
     );
   }

@@ -651,5 +651,19 @@
   "enterValidCoupon": "Enter valid coupon values and eligibility.",
   "couldNotUpdateCoupon": "Could not update the coupon.",
   "couldNotCreateCoupon": "Could not create the coupon.",
-  "notProvided": "Not provided"
+  "notProvided": "Not provided",
+  "pickupBookingType": "Booking type",
+  "societyBooking": "Society pickup",
+  "societyBookingHelp": "One organiser books a single collection and confirms one combined payout for the group.",
+  "convenienceFee": "Convenience fee",
+  "netPayout": "Net payout",
+  "pickupFeeHelp": "We deduct this fee once from the scrap value when the household confirms collection. We waive it if the value is at or below the fee.",
+  "pickupFeeChanged": "The fee changed. Review the new amount before submitting again.",
+  "feeSettlements": "Fee settlements",
+  "traderCharge": "Trader fee per pickup",
+  "withheldFees": "Fees withheld from payouts",
+  "legacyTraderFee": "Previous trader fees",
+  "settlementDue": "Amount to forward",
+  "feeSettlementHelp": "The trader forwards the fee withheld from the household payout to ScrapWise. Traders and collectors pay no extra fee. Payments are recorded manually.",
+  "grossScrapValue": "Gross scrap value"
 }

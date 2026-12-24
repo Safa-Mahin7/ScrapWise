@@ -42,6 +42,9 @@ Stores the materials a household wants to sell and its preferred collection deta
 | Field | Data type | Required | Description |
 |---|---|---|---|
 | request_id | String | Yes | Unique request identifier |
+| booking_type | String | New bookings | household or society |
+| accepted_fee_paise | Integer | New bookings | Fee reviewed by the organiser and verified by the backend |
+| fee_config_version | Integer | New bookings | Server version at the time of booking |
 | household_id | String | Yes | Household user identifier |
 | locality_id | String | Yes | Selected locality |
 | requested_materials | Array | Yes | List of material identifiers |
@@ -105,7 +108,10 @@ Stores the actual weight measured by the kabadiwala and the mutually agreed pric
 | recorded_by_user_id | String | Person who entered the details |
 | entry_mode | String | collector_app / trader_assisted |
 | items | Array | Material-wise weighing details |
-| total_amount | Number | Total transaction value |
+| total_amount | Number | Gross value in INR, before fees |
+| booking_type | String | household or society |
+| convenience_fee | Number | INR deduction proposed at weighing and posted at confirmation |
+| household_payout | Number or null | Gross less fee, null for a disputed collection |
 | confirmation_status | String | Household confirmation status |
 | weighed_at | DateTime | Weighing timestamp |
 | confirmed_at | DateTime or null | Household confirmation timestamp |

@@ -1806,4 +1806,50 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get notProvided => 'دستیاب نہیں';
+
+  @override
+  String get pickupBookingType => 'بکنگ کی قسم';
+
+  @override
+  String get societyBooking => 'سوسائٹی پک اپ';
+
+  @override
+  String get societyBookingHelp =>
+      'ایک منتظم پورے گروپ کے لیے ایک پک اپ بک کرتا ہے اور مشترکہ ادائیگی کی تصدیق کرتا ہے۔';
+
+  @override
+  String get convenienceFee => 'سہولت فیس';
+
+  @override
+  String get netPayout => 'خالص ادائیگی';
+
+  @override
+  String get pickupFeeHelp =>
+      'گھرانے کی تصدیق پر کباڑ کی قیمت سے ایک بار یہ فیس کاٹی جائے گی۔ قیمت فیس کے برابر یا کم ہو تو فیس معاف ہوگی۔';
+
+  @override
+  String get pickupFeeChanged =>
+      'فیس تبدیل ہوگئی ہے۔ دوبارہ جمع کرنے سے پہلے نئی رقم دیکھیں۔';
+
+  @override
+  String get feeSettlements => 'فیس کا حساب';
+
+  @override
+  String get traderCharge => 'فی پک اپ تاجر کی فیس';
+
+  @override
+  String get withheldFees => 'ادائیگیوں سے کٹی فیس';
+
+  @override
+  String get legacyTraderFee => 'تاجر کی پچھلی فیس';
+
+  @override
+  String get settlementDue => 'بھیجنے کی رقم';
+
+  @override
+  String get feeSettlementHelp =>
+      'تاجر گھرانے کی ادائیگی سے کٹی فیس ScrapWise کو بھیجتا ہے۔ تاجر اور جمع کرنے والے پر کوئی اضافی فیس نہیں۔ ادائیگیاں دستی طور پر درج ہوتی ہیں۔';
+
+  @override
+  String get grossScrapValue => 'کباڑ کی کل قیمت';
 }

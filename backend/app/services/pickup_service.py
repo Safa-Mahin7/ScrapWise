@@ -12,6 +12,8 @@ from .clustering import cluster_pickup_requests
 def create_pickup_request(
     collection: Collection,
     payload: PickupRequestCreate,
+    *,
+    fee_config_version: int,
 ) -> dict:
     """Save a household pickup request."""
 
@@ -23,6 +25,7 @@ def create_pickup_request(
 
     request = {
         **data,
+        "fee_config_version": fee_config_version,
         "request_id": str(uuid4()),
         "status": "pending",
         "cluster_id": None,

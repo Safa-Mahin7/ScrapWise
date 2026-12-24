@@ -70,6 +70,12 @@ void main() {
       ..interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
         if (request.method == 'POST') writes.add(request);
         final data = switch (request.path) {
+          '/api/revenue-rewards/trader/fees' => {
+              'fee_per_pickup': 0,
+              'household_fees_withheld': 5.50,
+              'settlement_due': 5.50,
+              'total_paid': 0,
+            },
           '/api/platform/trader/workspace' => {
               'eligible_count': 1,
               'active_assignments': 0,
@@ -127,6 +133,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(writes.single.path, '/api/pickups/fixture-job/assignment');
     expect(writes.single.data, {'collector_id': 'collector-fixture'});
+    await tester.tap(find.widgetWithText(ListTile, 'Fee settlements').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Trader fee per pickup'), findsOneWidget);
+    expect(find.text('₹0.00'), findsWidgets);
+    expect(find.text('₹5.50'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

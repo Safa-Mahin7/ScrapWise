@@ -144,6 +144,10 @@ class _HouseholdDashboardScreenState
               Text(pickup.materials
                   .map((value) => value.replaceAll('_', ' '))
                   .join(', ')),
+              if (pickup.bookingType == 'society')
+                Text(householdStrings(context).societyBooking),
+              if (pickup.acceptedFeePaise case final int fee)
+                Text('${householdStrings(context).convenienceFee} ₹${(fee / 100).toStringAsFixed(2)}'),
               if (pickup.notes case final notes?) Text(notes),
             ],
           ),

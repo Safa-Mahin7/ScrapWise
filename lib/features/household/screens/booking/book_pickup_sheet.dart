@@ -61,6 +61,24 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   late final SessionController _session;
 
   int _currentStep = 0;
+  String _bookingType = 'household';
+  Map<String, int>? _fees;
+  bool _feeError = false;
+
+  String _price(int paise) => '₹${(paise / 100).toStringAsFixed(2)}';
+
+  Future<void> _loadFees() async {
+    setState(() {
+      _fees = null;
+      _feeError = false;
+    });
+    try {
+      final fees = await _apiService.fetchPickupFees();
+      if (mounted) setState(() => _fees = fees);
+    } catch (_) {
+      if (mounted) setState(() => _feeError = true);
+    }
+  }
 
   // Form selections
   final Set<String> _selectedMaterials = <String>{};
@@ -86,6 +104,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     _session = widget.sessionController ?? SessionController.instance;
     _point = widget.initialPoint;
     _loadLocalities();
+    _loadFees();
   }
 
   @override
@@ -125,7 +144,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   }
 
   Future<void> _submitRequest() async {
-    if (_isSubmitting) return;
+    final acceptedFee = _fees?[_bookingType];
+    if (_isSubmitting || acceptedFee == null) return;
 
     final userId = _session.user?['user_id'] as String?;
     if (userId == null || userId.isEmpty) {
@@ -163,6 +183,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     try {
       final booking = PickupBookingRequest(
         householdId: userId,
+        bookingType: _bookingType,
+        acceptedFeePaise: acceptedFee,
         localityId: _selectedLocality!.localityId,
         latitude: _point!.latitude,
         longitude: _point!.longitude,
@@ -180,6 +202,13 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
           _submittedResponse = response;
         });
       }
+    } on PickupFeeChanged {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submissionError = householdStrings(context).pickupFeeChanged;
+      });
+      await _loadFees();
     } on ServiceUnavailableException catch (e) {
       if (mounted) {
         setState(() {
@@ -449,6 +478,42 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     );
   }
 
+  Widget _bookingOptions() {
+    final s = householdStrings(context);
+    final fees = _fees;
+    if (_feeError) {
+      return TextButton.icon(
+        onPressed: _loadFees,
+        icon: const Icon(Icons.refresh),
+        label: Text('${s.couldLoadFeeConfiguration} ${s.retryButton}'),
+      );
+    }
+    if (fees == null) return const LinearProgressIndicator();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.pickupBookingType, style: AppTextStyles.titleMedium),
+        Wrap(spacing: 8, children: [
+          for (final type in ['household', 'society'])
+            ChoiceChip(
+              key: ValueKey('booking-$type'),
+              label: Text(
+                '${type == 'household' ? s.hhHousehold : s.societyBooking} · ${_price(fees[type]!)}',
+              ),
+              selected: type == _bookingType,
+              onSelected: _isSubmitting ? null : (_) => setState(() {
+                _bookingType = type;
+                _submissionError = null;
+              }),
+            ),
+        ]),
+        if (_bookingType == 'society') Text(s.societyBookingHelp),
+        Text(s.pickupFeeHelp, style: AppTextStyles.bodySmall),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
   Widget _buildScheduleStep() {
     final formattedDate =
         MaterialLocalizations.of(context).formatMediumDate(_preferredDate);
@@ -457,6 +522,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('Schedule & Slot', style: AppTextStyles.titleMedium),
+        const SizedBox(height: 12),
+        _bookingOptions(),
         const SizedBox(height: 10),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -506,6 +573,17 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('Review Booking Summary', style: AppTextStyles.titleMedium),
+        const SizedBox(height: 12),
+        if (_fees == null)
+          _bookingOptions()
+        else ...[
+          Text(
+            '${_bookingType == 'society' ? householdStrings(context).societyBooking : householdStrings(context).hhHousehold}'
+            ' · ${householdStrings(context).convenienceFee} ${_price(_fees![_bookingType]!)}',
+            style: AppTextStyles.titleMedium,
+          ),
+          Text(householdStrings(context).pickupFeeHelp),
+        ],
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
@@ -611,6 +689,10 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
             label: _currentStep == 3 ? 'Confirm & Submit' : 'Next Step',
             isLoading: _isSubmitting,
             onPressed: () {
+              if (_currentStep >= 2 && _fees == null) {
+                if (_feeError) _loadFees();
+                return;
+              }
               if (_currentStep == 3) {
                 _submitRequest();
                 return;

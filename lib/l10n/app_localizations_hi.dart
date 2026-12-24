@@ -1805,4 +1805,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get notProvided => 'उपलब्ध नहीं';
+
+  @override
+  String get pickupBookingType => 'बुकिंग का प्रकार';
+
+  @override
+  String get societyBooking => 'सोसायटी पिकअप';
+
+  @override
+  String get societyBookingHelp =>
+      'एक आयोजक पूरे समूह के लिए एक पिकअप बुक करके कुल भुगतान की पुष्टि करता है।';
+
+  @override
+  String get convenienceFee => 'सुविधा शुल्क';
+
+  @override
+  String get netPayout => 'शुद्ध भुगतान';
+
+  @override
+  String get pickupFeeHelp =>
+      'परिवार के संग्रह की पुष्टि करने पर कबाड़ के मूल्य से यह शुल्क एक बार कटेगा। मूल्य शुल्क के बराबर या उससे कम होने पर शुल्क नहीं लगेगा।';
+
+  @override
+  String get pickupFeeChanged =>
+      'शुल्क बदल गया है। दोबारा भेजने से पहले नई राशि जाँचें।';
+
+  @override
+  String get feeSettlements => 'शुल्क निपटान';
+
+  @override
+  String get traderCharge => 'प्रति पिकअप व्यापारी शुल्क';
+
+  @override
+  String get withheldFees => 'भुगतान से काटा गया शुल्क';
+
+  @override
+  String get legacyTraderFee => 'पुराने व्यापारी शुल्क';
+
+  @override
+  String get settlementDue => 'भेजी जाने वाली राशि';
+
+  @override
+  String get feeSettlementHelp =>
+      'व्यापारी परिवार के भुगतान से काटा गया शुल्क ScrapWise को भेजता है। व्यापारी और कलेक्टर पर कोई अतिरिक्त शुल्क नहीं है। भुगतान मैन्युअल रूप से दर्ज होते हैं।';
+
+  @override
+  String get grossScrapValue => 'कबाड़ का कुल मूल्य';
 }

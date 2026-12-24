@@ -9,6 +9,8 @@ class PickupBookingRequest {
     required this.preferredTimeSlot,
     required this.materials,
     this.address,
+    this.bookingType = 'household',
+    required this.acceptedFeePaise,
     this.notes,
   });
 
@@ -20,6 +22,8 @@ class PickupBookingRequest {
   final String preferredTimeSlot;
   final List<String> materials;
   final String? address;
+  final String bookingType;
+  final int acceptedFeePaise;
   final String? notes;
 
   String get _collectionNotes => [address, notes]
@@ -30,6 +34,8 @@ class PickupBookingRequest {
 
   Map<String, dynamic> toJson() => {
         'household_id': householdId,
+        'booking_type': bookingType,
+        'accepted_fee_paise': acceptedFeePaise,
         'locality_id': localityId,
         'latitude': latitude,
         'longitude': longitude,
@@ -54,6 +60,8 @@ class PickupBookingResponse {
     required this.status,
     this.notes,
     this.createdAt,
+    this.bookingType = 'household',
+    this.acceptedFeePaise,
     this.assignedCollectorId,
     this.assignedAt,
   });
@@ -61,6 +69,8 @@ class PickupBookingResponse {
   factory PickupBookingResponse.fromJson(Map<String, dynamic> json) {
     return PickupBookingResponse(
       requestId: json['request_id'] as String? ?? '',
+      bookingType: json['booking_type'] as String? ?? 'household',
+      acceptedFeePaise: json['accepted_fee_paise'] as int?,
       householdId: json['household_id'] as String? ?? '',
       localityId: json['locality_id'] as String? ?? '',
       latitude: (json['latitude'] as num?)?.toDouble() ?? double.nan,
@@ -85,6 +95,8 @@ class PickupBookingResponse {
   }
 
   final String requestId;
+  final String bookingType;
+  final int? acceptedFeePaise;
   final String householdId;
   final String localityId;
   final double latitude;

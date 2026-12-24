@@ -5,6 +5,8 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from fastapi import HTTPException
 
+from .pickup_fees import DEFAULT_HOUSEHOLD_PAISE, DEFAULT_SOCIETY_PAISE, payout_preview
+
 
 NOW = lambda: datetime.now(timezone.utc)
 
@@ -65,7 +67,9 @@ def ensure_default_fee_and_campaigns(database):
         database["platform_fee_configs"].insert_one({
             "config_id": str(uuid4()),
             "config_version": 1,
-            "fee_amount": 0.50,
+            "fee_payer": "household",
+            "fee_amount": DEFAULT_HOUSEHOLD_PAISE / 100,
+            "society_fee_amount": DEFAULT_SOCIETY_PAISE / 100,
             "currency": "INR",
             "changed_by": "system",
             "change_reason": "Initial platform fee configuration",
@@ -115,6 +119,7 @@ def resolve_validated_trader(database, transaction, pickup, session=None):
         return None
     collector = database["users"].find_one(
         {"user_id": collector_id, "role": "collector", "status": "active", "phone_verified": True},
+        session=session,
     )
     trader_id = pickup.get("assigned_trader_id")
     if (
@@ -128,73 +133,64 @@ def resolve_validated_trader(database, transaction, pickup, session=None):
         return None
     trader = database["users"].find_one(
         {"user_id": trader_id, "role": "trader", "status": "active", "phone_verified": True},
+        session=session,
     )
     return trader["user_id"] if trader else None
 
 
 def create_completion_records(database, transaction, pickup, session):
     now = NOW()
-    assessment = None
+    if transaction["transaction_status"] != "confirmed":
+        raise ValueError("Only confirmed collections can be assessed.")
     trader_id = resolve_validated_trader(database, transaction, pickup, session=session)
-    if trader_id:
-        config = get_current_fee(database)
-        assessment = {
-            "assessment_id": str(uuid4()),
-            "transaction_id": transaction["transaction_id"],
-            "request_id": transaction["request_id"],
-            "trader_id": trader_id,
-            "household_id": transaction["household_id"],
-            "fee_amount": round(float(config["fee_amount"]), 2),
-            "currency": "INR",
-            "config_version": int(config["config_version"]),
-            "assessment_status": "pending",
-            "assessed_at": now,
-            "created_at": now,
-        }
-        try:
-            database["platform_fee_assessments"].insert_one(assessment, session=session)
-        except DuplicateKeyError:
-            assessment = database["platform_fee_assessments"].find_one(
-                {"transaction_id": transaction["transaction_id"]}
-            )
-    else:
-        existing_assessment = database["platform_fee_assessments"].find_one(
-            {"transaction_id": transaction["transaction_id"]}
-        )
-        if existing_assessment is None:
-            try:
-                database["platform_fee_assessments"].insert_one({
-                "assessment_id": str(uuid4()),
-                "transaction_id": transaction["transaction_id"],
-                "request_id": transaction["request_id"],
-                "trader_id": None,
-                "household_id": transaction["household_id"],
-                "fee_amount": 0.0,
-                "currency": "INR",
-                "config_version": None,
-                "assessment_status": "reconciliation_required",
-                "assessed_at": now,
-                "created_at": now,
-                "reconciliation_reason": "Ambiguous or legacy Trader ownership.",
-                }, session=session)
-            except DuplicateKeyError:
-                pass
+    preview = payout_preview(transaction["total_amount"], pickup)
+    if preview["convenience_fee"] and (
+        not trader_id
+        or pickup.get("household_id") != transaction["household_id"]
+        or pickup.get("request_id") != transaction["request_id"]
+    ):
+        raise ValueError("Could not verify the collection for this fee.")
+    if any(transaction.get(k, default) != preview[k] for k, default in (
+        ("booking_type", "household"),
+        ("convenience_fee", 0),
+        ("household_payout", transaction["total_amount"]),
+    )):
+        raise ValueError("The saved payout differs from the original booking. Review the collection.")
+
+    # The household funds the deduction. The trader only forwards the withheld amount.
+    amount = preview["convenience_fee"]
+    assessment = {
+        "assessment_id": str(uuid4()),
+        "transaction_id": transaction["transaction_id"],
+        "request_id": transaction["request_id"],
+        "trader_id": trader_id,
+        "household_id": transaction["household_id"],
+        "fee_payer": "household",
+        "booking_type": preview["booking_type"],
+        "fee_amount": amount,
+        "currency": "INR",
+        "config_version": pickup.get("fee_config_version"),
+        "assessment_status": "pending" if amount else "waived",
+        "assessed_at": now,
+        "created_at": now,
+    }
+    if not trader_id:
+        assessment.update(assessment_status="reconciliation_required",
+                          reconciliation_reason="Missing or ambiguous settlement assignment.")
+    database["platform_fee_assessments"].insert_one(assessment, session=session)
 
     event_id = f"green:{transaction['household_id']}:{transaction['transaction_id']}"
-    try:
-        database["reward_events"].insert_one({
-            "_id": event_id,
-            "event_id": event_id,
-            "event_type": "green_contributor",
-            "household_id": transaction["household_id"],
-            "source_transaction_id": transaction["transaction_id"],
-            "status": "pending",
-            "attempt_count": 0,
-            "created_at": now,
-            "updated_at": now,
-        }, session=session)
-    except DuplicateKeyError:
-        pass
+    database["reward_events"].insert_one({
+        "_id": event_id,
+        "event_id": event_id,
+        "event_type": "green_contributor",
+        "household_id": transaction["household_id"],
+        "source_transaction_id": transaction["transaction_id"],
+        "status": "pending",
+        "attempt_count": 0,
+        "created_at": now,
+        "updated_at": now,
+    }, session=session)
     return assessment
 
 

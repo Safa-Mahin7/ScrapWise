@@ -39,19 +39,25 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
 
   Future<void> _showFeeDialog() async {
     final fee = TextEditingController();
+    final society = TextEditingController();
     final reason = TextEditingController();
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.updatePlatformFee),
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: fee,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: s.feePerCompletedPickup,
-                  prefixText: '₹ '),
+              decoration: InputDecoration(labelText: s.hhHousehold, prefixText: '₹ '),
+            ),
+            TextField(
+              controller: society,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: s.societyBooking, prefixText: '₹ '),
             ),
             TextField(
               controller: reason,
@@ -67,7 +73,10 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
     );
     if (saved != true) return;
     final amount = double.tryParse(fee.text.trim());
-    if (amount == null || amount < 0 || reason.text.trim().length < 3) {
+    final groupAmount = double.tryParse(society.text.trim());
+    if (amount == null || !amount.isFinite || amount < 0 ||
+        groupAmount == null || !groupAmount.isFinite || groupAmount < 0 ||
+        reason.text.trim().length < 3) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(s.enterValidFee)),
@@ -76,7 +85,8 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
     }
     try {
       await widget.api.postRevenue('admin/fee-config',
-          {'fee_amount': amount, 'reason': reason.text.trim()});
+          {'fee_amount': amount, 'society_fee_amount': groupAmount,
+           'reason': reason.text.trim()});
       if (!mounted) return;
       _reload();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -737,21 +747,25 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
             ],
           );
         }
+        final byType = data['assessed_by_booking_type'] as Map<String, dynamic>? ?? const {};
         final outstanding = (data['outstanding_trader_balances'] as List<dynamic>? ?? const [])
             .cast<Map<String, dynamic>>();
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Row(
+            Text(s.revenueManagement, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text(s.feeSettlementHelp),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(child: Text(s.revenueManagement,
-                    style: Theme.of(context).textTheme.headlineSmall)),
                 FilledButton.tonalIcon(
                   onPressed: widget.canManage ? _showFeeDialog : null,
                   icon: const Icon(Icons.tune),
                   label: Text(s.platformFees),
                 ),
-                const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: widget.canManage ? _showPaymentDialog : null,
                   icon: const Icon(Icons.payments_outlined),
@@ -763,6 +777,10 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
             Wrap(spacing: 12, runSpacing: 12, children: [
               _metric(context, s.assessedRevenue,
                   currency.format((data['assessed_revenue'] as num?)?.toDouble() ?? 0)),
+              _metric(context, s.hhHousehold, currency.format(byType['household'] ?? 0)),
+              _metric(context, s.societyBooking, currency.format(byType['society'] ?? 0)),
+              if ((data['legacy_assessed'] as num? ?? 0) > 0)
+                _metric(context, s.legacyTraderFee, currency.format(data['legacy_assessed'])),
               _metric(context, s.genuinelyPaid,
                   currency.format((data['paid_revenue'] as num?)?.toDouble() ?? 0)),
               _metric(context, s.outstandingBalance,
@@ -790,13 +808,20 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${s.currentFee}: ${currency.format((current['fee_amount'] as num?)?.toDouble() ?? 0)}'),
+                    Text('${s.hhHousehold} · ${currency.format(current['fee_amount'] ?? 0)}'),
+                    Text('${s.societyBooking} · ${currency.format(current['society_fee_amount'] ?? 0)}'),
                     for (final row in history)
                       ListTile(
                         dense: true,
-                        title: Text('${s.feeAssessments}: ${row['config_version']}'),
-                        subtitle: Text(row['change_reason'] as String? ?? ''),
-                        trailing: Text(currency.format((row['fee_amount'] as num?)?.toDouble() ?? 0)),
+                        title: Text('${s.feeConfiguration} #${row['config_version']}'),
+                        subtitle: Text([
+                          row['change_reason'] as String? ?? '',
+                          if (row['fee_payer'] == 'household') ...[
+                            '${s.hhHousehold} · ${currency.format(row['fee_amount'])}',
+                            '${s.societyBooking} · ${currency.format(row['society_fee_amount'])}',
+                          ] else
+                            '${s.legacyTraderFee} · ${currency.format(row['fee_amount'])}',
+                        ].join('\n')),
                       ),
                   ],
                 );
@@ -814,7 +839,7 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
                 final payments =
                     (paymentSnapshot.data!['items'] as List<dynamic>? ?? const [])
                         .cast<Map<String, dynamic>>();
-                if (payments.isEmpty) Text(s.noPaymentRecords);
+                if (payments.isEmpty) return Text(s.noPaymentRecords);
                 return Column(
                   children: [
                     for (final payment in payments)
@@ -869,7 +894,7 @@ class _RevenueRewardsViewState extends State<RevenueRewardsView> {
             if ((data['monthly_collected'] as Map<String, dynamic>? ?? const {}).isEmpty)
               Text(s.noMonthlyAnalytics),
             const SizedBox(height: 20),
-            Text(s.outstandingTraderBalances, style: Theme.of(context).textTheme.titleMedium),
+            Text(s.settlementDue, style: Theme.of(context).textTheme.titleMedium),
             if (outstanding.isEmpty) Text(s.noOutstandingBalances),
             for (final row in outstanding)
               ListTile(

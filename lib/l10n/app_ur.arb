@@ -567,5 +567,19 @@
   "enterValidCoupon": "درست کوپن قیمت اور اہلیت درج کریں۔",
   "couldNotUpdateCoupon": "کوپن اپ ڈیٹ نہیں ہوا۔",
   "couldNotCreateCoupon": "کوپن نہیں بنایا جا سکا۔",
-  "notProvided": "دستیاب نہیں"
+  "notProvided": "دستیاب نہیں",
+  "pickupBookingType": "بکنگ کی قسم",
+  "societyBooking": "سوسائٹی پک اپ",
+  "societyBookingHelp": "ایک منتظم پورے گروپ کے لیے ایک پک اپ بک کرتا ہے اور مشترکہ ادائیگی کی تصدیق کرتا ہے۔",
+  "convenienceFee": "سہولت فیس",
+  "netPayout": "خالص ادائیگی",
+  "pickupFeeHelp": "گھرانے کی تصدیق پر کباڑ کی قیمت سے ایک بار یہ فیس کاٹی جائے گی۔ قیمت فیس کے برابر یا کم ہو تو فیس معاف ہوگی۔",
+  "pickupFeeChanged": "فیس تبدیل ہوگئی ہے۔ دوبارہ جمع کرنے سے پہلے نئی رقم دیکھیں۔",
+  "feeSettlements": "فیس کا حساب",
+  "traderCharge": "فی پک اپ تاجر کی فیس",
+  "withheldFees": "ادائیگیوں سے کٹی فیس",
+  "legacyTraderFee": "تاجر کی پچھلی فیس",
+  "settlementDue": "بھیجنے کی رقم",
+  "feeSettlementHelp": "تاجر گھرانے کی ادائیگی سے کٹی فیس ScrapWise کو بھیجتا ہے۔ تاجر اور جمع کرنے والے پر کوئی اضافی فیس نہیں۔ ادائیگیاں دستی طور پر درج ہوتی ہیں۔",
+  "grossScrapValue": "کباڑ کی کل قیمت"
 }
