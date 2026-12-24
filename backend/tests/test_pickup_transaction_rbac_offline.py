@@ -32,6 +32,10 @@ class FakeCursor:
     def __init__(self, documents):
         self.documents = documents
 
+    def limit(self, count):
+        self.documents = self.documents[:count]
+        return self
+
     def sort(self, field, direction=1):
         self.documents.sort(
             key=lambda item: item.get(field),
@@ -108,7 +112,7 @@ class FakeCollection:
                 return False
         return True
 
-    def find_one(self, query, projection=None):
+    def find_one(self, query, projection=None, **kwargs):
         document = next(
             (deepcopy(x) for x in self.items if self._match(x, query)),
             None,

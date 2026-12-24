@@ -16,6 +16,10 @@ from ..services.collection_service import (
     dispute_transaction,
     get_confirmed_weekly_collection_data,
 )
+from ..services.revenue_rewards_service import (
+    create_completion_records,
+    process_pending_reward_events,
+)
 
 router = APIRouter(
     prefix="/api/transactions",
@@ -182,11 +186,28 @@ def confirm_household_transaction(
         if transaction is None or transaction.get("household_id") != household["user_id"]:
             raise HTTPException(status_code=404, detail="Transaction not found")
 
-        confirm_transaction(
-            database["collection_transactions"],
-            transaction_id,
-            household["user_id"],
-        )
+        pickup = database["pickup_requests"].find_one({
+            "request_id": transaction["request_id"],
+        })
+        # Missing legacy pickup evidence must reconcile rather than block confirmation.
+        pickup = pickup or {}
+
+        def complete(session):
+            confirm_transaction(
+                database["collection_transactions"],
+                transaction_id,
+                household["user_id"],
+                session=session,
+            )
+            confirmed = database["collection_transactions"].find_one(
+                {"transaction_id": transaction_id},
+                session=session,
+            )
+            create_completion_records(database, confirmed, pickup, session)
+
+        with database.client.start_session() as session:
+            session.with_transaction(complete)
+        process_pending_reward_events(database)
 
         return {
             "message": "Transaction confirmed successfully.",

@@ -25,6 +25,21 @@ class AdminApi {
     return response.data!;
   }
 
+  Future<Map<String, dynamic>> readRevenue(String path) async {
+    final response =
+        await dio.get<Map<String, dynamic>>('/api/revenue-rewards/$path');
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> postRevenue(
+      String path, Map<String, dynamic> data) async {
+    final response = await dio.post<Map<String, dynamic>>(
+      '/api/revenue-rewards/$path',
+      data: data,
+    );
+    return response.data!;
+  }
+
   Future<void> writePlatform(String path, Map<String, dynamic> data) =>
       dio.post<void>('/api/platform/admin/$path', data: data);
 

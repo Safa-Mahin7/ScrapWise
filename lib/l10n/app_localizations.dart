@@ -2761,6 +2761,714 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trader receipt recorded'**
   String get collectorReceiptRecorded;
+
+  /// No description provided for @householdRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Household Rewards'**
+  String get householdRewards;
+
+  /// No description provided for @simulatedRewardBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated reward credit balance'**
+  String get simulatedRewardBalance;
+
+  /// No description provided for @rewardHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward history'**
+  String get rewardHistory;
+
+  /// No description provided for @availableCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Available coupons'**
+  String get availableCoupons;
+
+  /// No description provided for @platformFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform Fees'**
+  String get platformFees;
+
+  /// No description provided for @revenueManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue Management'**
+  String get revenueManagement;
+
+  /// No description provided for @rewardsManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards Management'**
+  String get rewardsManagement;
+
+  /// No description provided for @rewardCreditDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated promotional credits only. No cash withdrawal, transfer, or external voucher.'**
+  String get rewardCreditDisclosure;
+
+  /// No description provided for @updatePlatformFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Update platform fee'**
+  String get updatePlatformFee;
+
+  /// No description provided for @feePerCompletedPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee per completed pickup (INR)'**
+  String get feePerCompletedPickup;
+
+  /// No description provided for @changeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reason'**
+  String get changeReason;
+
+  /// No description provided for @recordManualPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record manual payment'**
+  String get recordManualPayment;
+
+  /// No description provided for @traderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Trader ID'**
+  String get traderId;
+
+  /// No description provided for @amountInr.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (INR)'**
+  String get amountInr;
+
+  /// No description provided for @paymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference'**
+  String get paymentReference;
+
+  /// No description provided for @notesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get notesOptional;
+
+  /// No description provided for @record.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get record;
+
+  /// No description provided for @campaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Campaign'**
+  String get campaign;
+
+  /// No description provided for @coupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon'**
+  String get coupon;
+
+  /// No description provided for @activeStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get activeStatus;
+
+  /// No description provided for @inactiveStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get inactiveStatus;
+
+  /// No description provided for @activate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activate;
+
+  /// No description provided for @deactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get deactivate;
+
+  /// No description provided for @feeConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee configuration'**
+  String get feeConfiguration;
+
+  /// No description provided for @manualPaymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual payment history'**
+  String get manualPaymentHistory;
+
+  /// No description provided for @noPaymentRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment records.'**
+  String get noPaymentRecords;
+
+  /// No description provided for @outstandingTraderBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding Trader balances'**
+  String get outstandingTraderBalances;
+
+  /// No description provided for @noOutstandingBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'No outstanding balances.'**
+  String get noOutstandingBalances;
+
+  /// No description provided for @assessedRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessed revenue'**
+  String get assessedRevenue;
+
+  /// No description provided for @genuinelyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Genuinely paid'**
+  String get genuinelyPaid;
+
+  /// No description provided for @outstandingBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get outstandingBalance;
+
+  /// No description provided for @completedPickups.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed pickups'**
+  String get completedPickups;
+
+  /// No description provided for @feeAssessments.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee assessments'**
+  String get feeAssessments;
+
+  /// No description provided for @paymentRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment records'**
+  String get paymentRecords;
+
+  /// No description provided for @reverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get reverse;
+
+  /// No description provided for @redeem.
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem'**
+  String get redeem;
+
+  /// No description provided for @noCouponsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No coupons available.'**
+  String get noCouponsAvailable;
+
+  /// No description provided for @noRewardActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'No reward activity yet.'**
+  String get noRewardActivity;
+
+  /// No description provided for @noRewardsIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'No rewards issued.'**
+  String get noRewardsIssued;
+
+  /// No description provided for @noCouponRedemptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No coupon redemptions.'**
+  String get noCouponRedemptions;
+
+  /// No description provided for @couponRedemptionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon redemption history'**
+  String get couponRedemptionHistory;
+
+  /// No description provided for @currentFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Current fee'**
+  String get currentFee;
+
+  /// No description provided for @eligibleFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Eligible for'**
+  String get eligibleFor;
+
+  /// No description provided for @expiresAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get expiresAt;
+
+  /// No description provided for @expiredCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired coupons'**
+  String get expiredCoupons;
+
+  /// No description provided for @noExpiredCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'No expired coupons.'**
+  String get noExpiredCoupons;
+
+  /// No description provided for @redeemedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Redeemed'**
+  String get redeemedStatus;
+
+  /// No description provided for @reversedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get reversedStatus;
+
+  /// No description provided for @redemptionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Redemption history'**
+  String get redemptionHistory;
+
+  /// No description provided for @noRedemptionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No coupon redemptions.'**
+  String get noRedemptionHistory;
+
+  /// No description provided for @campaigns.
+  ///
+  /// In en, this message translates to:
+  /// **'Campaigns'**
+  String get campaigns;
+
+  /// No description provided for @noCampaigns.
+  ///
+  /// In en, this message translates to:
+  /// **'No campaigns.'**
+  String get noCampaigns;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @inactiveUntilVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive until verified'**
+  String get inactiveUntilVerified;
+
+  /// No description provided for @couldLoadCampaigns.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load campaigns.'**
+  String get couldLoadCampaigns;
+
+  /// No description provided for @couldLoadFeeConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load fee configuration.'**
+  String get couldLoadFeeConfiguration;
+
+  /// No description provided for @feePerPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee per pickup'**
+  String get feePerPickup;
+
+  /// No description provided for @assessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessed'**
+  String get assessed;
+
+  /// No description provided for @paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paid;
+
+  /// No description provided for @feeAssessmentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee assessment history'**
+  String get feeAssessmentHistory;
+
+  /// No description provided for @noFeeAssessments.
+  ///
+  /// In en, this message translates to:
+  /// **'No fee assessments yet.'**
+  String get noFeeAssessments;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get paymentHistory;
+
+  /// No description provided for @noRecordedPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded payments.'**
+  String get noRecordedPayments;
+
+  /// No description provided for @recordedPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded payment'**
+  String get recordedPayment;
+
+  /// No description provided for @transaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get transaction;
+
+  /// No description provided for @simulatedBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated balance'**
+  String get simulatedBalance;
+
+  /// No description provided for @totalEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Total earned'**
+  String get totalEarned;
+
+  /// No description provided for @totalRedeemed.
+  ///
+  /// In en, this message translates to:
+  /// **'Total redeemed'**
+  String get totalRedeemed;
+
+  /// No description provided for @couldNotLoadRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load rewards.'**
+  String get couldNotLoadRewards;
+
+  /// No description provided for @couldNotLoadRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load revenue.'**
+  String get couldNotLoadRevenue;
+
+  /// No description provided for @rewardCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward credit'**
+  String get rewardCredit;
+
+  /// No description provided for @couldNotLoadPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load payments.'**
+  String get couldNotLoadPayments;
+
+  /// No description provided for @noMonthlyAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly analytics.'**
+  String get noMonthlyAnalytics;
+
+  /// No description provided for @monthlyAssessedRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly assessed revenue'**
+  String get monthlyAssessedRevenue;
+
+  /// No description provided for @monthlyCollectedRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly collected revenue'**
+  String get monthlyCollectedRevenue;
+
+  /// No description provided for @paymentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date'**
+  String get paymentDate;
+
+  /// No description provided for @eligibleServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Eligible services'**
+  String get eligibleServices;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @reversalReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal reason'**
+  String get reversalReason;
+
+  /// No description provided for @reversePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse payment'**
+  String get reversePayment;
+
+  /// No description provided for @editRewardCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit reward campaign'**
+  String get editRewardCampaign;
+
+  /// No description provided for @createRewardCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Create reward campaign'**
+  String get createRewardCampaign;
+
+  /// No description provided for @campaignKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Campaign key'**
+  String get campaignKey;
+
+  /// No description provided for @campaignName.
+  ///
+  /// In en, this message translates to:
+  /// **'Campaign name'**
+  String get campaignName;
+
+  /// No description provided for @description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get description;
+
+  /// No description provided for @rewardAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward (INR)'**
+  String get rewardAmount;
+
+  /// No description provided for @editCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit coupon'**
+  String get editCoupon;
+
+  /// No description provided for @createCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Create coupon'**
+  String get createCoupon;
+
+  /// No description provided for @couponCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon code'**
+  String get couponCode;
+
+  /// No description provided for @couponName.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon name'**
+  String get couponName;
+
+  /// No description provided for @discountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount type'**
+  String get discountType;
+
+  /// No description provided for @percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage'**
+  String get percentage;
+
+  /// No description provided for @fixedPromotionalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed promotional value'**
+  String get fixedPromotionalValue;
+
+  /// No description provided for @discountValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount value'**
+  String get discountValue;
+
+  /// No description provided for @totalUsageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Total usage limit (optional)'**
+  String get totalUsageLimit;
+
+  /// No description provided for @perUserLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-user usage limit'**
+  String get perUserLimit;
+
+  /// No description provided for @eligibleScrapWiseService.
+  ///
+  /// In en, this message translates to:
+  /// **'Eligible ScrapWise service'**
+  String get eligibleScrapWiseService;
+
+  /// No description provided for @chooseExpiryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose expiry date'**
+  String get chooseExpiryDate;
+
+  /// No description provided for @enterValidFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid non-negative fee and change reason.'**
+  String get enterValidFee;
+
+  /// No description provided for @platformFeeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee updated.'**
+  String get platformFeeUpdated;
+
+  /// No description provided for @couldNotUpdateFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the platform fee.'**
+  String get couldNotUpdateFee;
+
+  /// No description provided for @paymentRequiredFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Trader, positive amount and payment reference are required.'**
+  String get paymentRequiredFields;
+
+  /// No description provided for @paymentDateFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date cannot be in the future.'**
+  String get paymentDateFuture;
+
+  /// No description provided for @manualPaymentRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual payment recorded.'**
+  String get manualPaymentRecorded;
+
+  /// No description provided for @couldNotRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record the payment. Check the balance and reference.'**
+  String get couldNotRecordPayment;
+
+  /// No description provided for @couldNotChangeCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change coupon status.'**
+  String get couldNotChangeCoupon;
+
+  /// No description provided for @couldNotChangeCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change campaign status.'**
+  String get couldNotChangeCampaign;
+
+  /// No description provided for @couldNotReversePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reverse the payment.'**
+  String get couldNotReversePayment;
+
+  /// No description provided for @enterValidCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid campaign details and reward value.'**
+  String get enterValidCampaign;
+
+  /// No description provided for @ewasteActivationEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'E-waste Champion requires verified collection completion evidence.'**
+  String get ewasteActivationEvidence;
+
+  /// No description provided for @couldNotUpdateCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the campaign.'**
+  String get couldNotUpdateCampaign;
+
+  /// No description provided for @couldNotCreateCampaign.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the campaign.'**
+  String get couldNotCreateCampaign;
+
+  /// No description provided for @enterValidCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid coupon values and eligibility.'**
+  String get enterValidCoupon;
+
+  /// No description provided for @couldNotUpdateCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the coupon.'**
+  String get couldNotUpdateCoupon;
+
+  /// No description provided for @couldNotCreateCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the coupon.'**
+  String get couldNotCreateCoupon;
+
+  /// No description provided for @notProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get notProvided;
 }
 
 class _AppLocalizationsDelegate

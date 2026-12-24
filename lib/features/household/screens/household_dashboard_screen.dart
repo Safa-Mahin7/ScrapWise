@@ -19,6 +19,8 @@ import 'tabs/ewaste_tab.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/my_pickups_tab.dart';
 import 'tabs/profile_tab.dart';
+import 'rewards_wallet_view.dart';
+import '../../../l10n/app_localizations.dart';
 
 class HouseholdDashboardScreen extends ConsumerStatefulWidget {
   const HouseholdDashboardScreen({
@@ -223,6 +225,7 @@ class _HouseholdDashboardScreenState
   Widget build(BuildContext context) {
     final user = _session.user;
     final strings = householdStrings(context);
+    final s = AppLocalizations.of(context);
     final name = (user?['full_name'] as String?)?.trim() ?? '';
     final firstName = name.split(' ').first;
 
@@ -236,6 +239,10 @@ class _HouseholdDashboardScreenState
         strings.hhActivity,
         Icons.receipt_long_outlined
       ),
+      HouseholdSection.rewards: (
+        s.householdRewards,
+        Icons.card_giftcard_outlined
+      ),
       HouseholdSection.ewaste: (strings.hhEWaste, Icons.devices_outlined),
       HouseholdSection.prices: (strings.hhPrices, Icons.currency_rupee),
       HouseholdSection.guide: (strings.hhGuide, Icons.menu_book_outlined),
@@ -245,7 +252,8 @@ class _HouseholdDashboardScreenState
     const mobileSections = [
       HouseholdSection.home,
       HouseholdSection.collection,
-      HouseholdSection.activity
+      HouseholdSection.activity,
+      HouseholdSection.rewards,
     ];
     final selected = widget.section;
     const forest = Color(0xff173d2f);
@@ -296,6 +304,8 @@ class _HouseholdDashboardScreenState
           padding: const EdgeInsets.all(20),
           child: _activity(),
         ),
+      HouseholdSection.rewards =>
+        RewardsWalletView(apiService: _apiService),
       HouseholdSection.ewaste =>
         EWasteTab(onOpenGuide: () => _open(HouseholdSection.guide)),
       HouseholdSection.prices => ScrapPriceBoardSheet(apiService: _apiService),

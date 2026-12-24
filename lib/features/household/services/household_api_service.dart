@@ -103,6 +103,25 @@ class HouseholdApiService {
     return response.data!.cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> fetchRewardsWallet() async {
+    final response =
+        await _dio.get<Map<String, dynamic>>('/api/revenue-rewards/household/wallet');
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> redeemCoupon({
+    required String couponCode,
+    required String targetService,
+  }) async {
+    final response =
+        await _dio.post<Map<String, dynamic>>('/api/revenue-rewards/household/coupons/redeem',
+            data: {
+          'coupon_code': couponCode,
+          'target_service': targetService,
+        });
+    return response.data!;
+  }
+
   Future<void> decideTransaction({
     required String transactionId,
     required String householdId,

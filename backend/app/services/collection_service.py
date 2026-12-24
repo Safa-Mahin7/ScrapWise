@@ -87,9 +87,12 @@ def _insert_collection_transaction(
 def confirm_transaction(
     collection: Collection,
     transaction_id: str,
-    household_id: str
+    household_id: str,
+    *,
+    session: ClientSession | None = None,
 ) -> bool:
 
+    now = datetime.now(timezone.utc)
     result = collection.update_one(
         {
             "transaction_id": transaction_id,
@@ -99,10 +102,11 @@ def confirm_transaction(
         {
             "$set": {
                 "transaction_status": "confirmed",
-                "confirmed_at": datetime.now(timezone.utc),
-                "updated_at": datetime.now(timezone.utc)
+                "confirmed_at": now,
+                "updated_at": now
             }
-        }
+        },
+        **({"session": session} if session is not None else {}),
     )
 
     if result.matched_count == 0:

@@ -5,10 +5,13 @@ Run from repository root: python -m pytest backend/tests/test_auth_offline.py -q
 from copy import deepcopy
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+import inspect
 import json
 import os
 from pathlib import Path
+import re
 import runpy
+import subprocess
 import sys
 from threading import Barrier, BoundedSemaphore, Event, RLock
 from types import SimpleNamespace
@@ -253,6 +256,15 @@ def local_otp_environment(auth_client, local_otp_settings, tmp_path, monkeypatch
     monkeypatch.setattr(database, 'MONGODB_URI', local_otp.MONGODB_URI)
     monkeypatch.setattr(database, 'DATABASE_NAME', local_otp.DATABASE_NAME)
     monkeypatch.setenv('LOCALAPPDATA', str(tmp_path))
+    monkeypatch.delenv(local_otp.CONSOLE_OUTPUT_SETTING, raising=False)
+    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    identity = subprocess.run(
+        [str(powershell), '-NoProfile', '-NonInteractive', '-Command',
+         '[Security.Principal.WindowsIdentity]::GetCurrent().Name'],
+        check=True, capture_output=True, text=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    ).stdout.strip()
+    monkeypatch.setenv('AUTH_LOCAL_OTP_WINDOWS_ACCOUNT', identity)
     sink = tmp_path / 'Temp'
     sink.mkdir()
     return auth_client, sink
@@ -313,6 +325,48 @@ def test_local_otp_cannot_switch_an_existing_database_client(local_otp_settings,
     with pytest.raises(HTTPException) as failure:
         sms.require_sms_provider()
     assert failure.value.status_code == 503
+
+
+def test_local_otp_delivery_failure_is_logged_without_exposing_code(
+    local_otp_settings,
+    monkeypatch,
+    caplog,
+):
+    monkeypatch.setattr(database, 'LOCAL_OTP_CONFIGURED', True)
+    monkeypatch.setattr(database, 'MONGODB_URI', local_otp.MONGODB_URI)
+    monkeypatch.setattr(database, 'DATABASE_NAME', local_otp.DATABASE_NAME)
+    monkeypatch.setattr(
+        local_otp,
+        'write_private_code',
+        lambda _mobile, _code, _purpose: (_ for _ in ()).throw(
+            OSError('synthetic local sink failure')
+        ),
+    )
+    code = '123456'
+    with caplog.at_level('ERROR'):
+        with pytest.raises(HTTPException) as failure:
+            sms.send_verification_code('+919876543210', code, 'registration')
+    assert failure.value.status_code == 503
+    assert 'Local OTP delivery file failed' in caplog.text
+    assert code not in caplog.text
+    assert code not in failure.value.detail
+
+
+def test_household_registration_reports_missing_otp_secret_without_creating_account(
+    environment,
+    monkeypatch,
+    caplog,
+):
+    client, _ = environment
+    monkeypatch.delenv('AUTH_OTP_SECRET', raising=False)
+
+    with caplog.at_level('ERROR'):
+        response = register_household(client)
+
+    assert response.status_code == 503
+    assert response.json() == {'detail': 'Authentication OTP secret is not configured'}
+    assert 'AUTH_OTP_SECRET is missing or too short' in caplog.text
+    assert not db['users'].items
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
@@ -393,6 +447,216 @@ def test_local_otp_requires_manual_verification_and_is_single_use(local_otp_envi
     assert client.post('/api/auth/otp/verify', json={**payload, 'code': code}).status_code == 400
     assert login(client).status_code == 200
     assert code not in caplog.text
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_otp_password_forgot_writes_private_file_and_persists_only_digest(
+    local_otp_environment,
+    caplog,
+):
+    client, sink = local_otp_environment
+    registration_code = _register_and_read_local_otp(client, sink)
+    verified = client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210', 'purpose': 'registration', 'code': registration_code,
+    })
+    assert verified.status_code == 200
+
+    with caplog.at_level('WARNING'):
+        response = client.post('/api/auth/password/forgot', json={'mobile': '9876543210'})
+
+    assert response.status_code == 202
+    assert 'local_console_enabled=False' in caplog.text
+    assert 'purpose=password_reset channel=protected_file' in caplog.text
+    challenge = db['auth_otp_challenges'].find_one({
+        'mobile': '+919876543210', 'purpose': 'password_reset', 'subject': '',
+    })
+    assert challenge is not None
+    assert 'code' not in challenge
+    path, = sink.glob('scrapwise-otp-*.json')
+    delivered = json.loads(path.read_text(encoding='utf-8'))
+    reset_code = delivered['code']
+    assert reset_code
+    assert delivered['mobile'] == '+919876543210'
+    assert delivered['purpose'] == 'password_reset'
+    assert challenge['code_hash'] == security.otp_digest(
+        'password_reset', '+919876543210', reset_code,
+    )
+    assert reset_code not in caplog.text
+
+    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    inspected = subprocess.run(
+        [str(powershell), '-NoProfile', '-NonInteractive', '-Command', r'''
+$inputRecord = [Console]::In.ReadToEnd() | ConvertFrom-Json
+$record = Get-Content -LiteralPath $inputRecord.path -Raw | ConvertFrom-Json
+$acl = Get-Acl -LiteralPath $inputRecord.path
+$rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+[pscustomobject]@{
+    Purpose = $record.purpose
+    Protected = $acl.AreAccessRulesProtected
+    Rules = @($rules | ForEach-Object {
+        [pscustomobject]@{
+            Sid = $_.IdentityReference.Value
+            Inherited = $_.IsInherited
+            Rights = [int]$_.FileSystemRights
+            Allowed = $_.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow
+        }
+    })
+} | ConvertTo-Json -Compress
+'''],
+        input=json.dumps({'path': str(path)}),
+        check=True, capture_output=True, text=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    file_access = json.loads(inspected.stdout)
+    assert file_access['Purpose'] == 'password_reset'
+    assert file_access['Protected'] is True
+    current_sid = subprocess.run(
+        [str(powershell), '-NoProfile', '-NonInteractive', '-Command',
+         '[Security.Principal.WindowsIdentity]::GetCurrent().User.Value'],
+        check=True, capture_output=True, text=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    ).stdout.strip()
+    rules = file_access['Rules']
+    assert len(rules) == 1
+    assert rules[0]['Sid'] == current_sid
+    assert rules[0]['Inherited'] is False
+    assert rules[0]['Allowed'] is True
+    assert rules[0]['Rights'] == 1245599  # Read, Write, Delete, Synchronize
+    assert 'password_reset' in inspected.stdout
+
+    verified_reset = client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210', 'purpose': 'password_reset', 'code': reset_code,
+    })
+    assert verified_reset.status_code == 200
+    assert verified_reset.json()['reset_token']
+    path.unlink()
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_console_otp_outputs_registration_and_password_reset_codes(
+    local_otp_environment,
+    monkeypatch,
+    capsys,
+    caplog,
+):
+    client, sink = local_otp_environment
+    monkeypatch.setenv(local_otp.CONSOLE_OUTPUT_SETTING, '1')
+
+    registered = client.post('/api/auth/register/household', json={
+        'full_name': 'Test User', 'mobile': '9876543210',
+        'locality_id': 'cowl_bazar', 'password': 'TestPass123456!',
+    })
+    assert registered.status_code == 202
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert len(lines) == 1
+    registration_match = re.fullmatch(
+        r'\[LOCAL OTP\] purpose=registration mobile_suffix=10 code=(\d{6})', lines[0],
+    )
+    assert registration_match
+    registration_code = registration_match.group(1)
+    registration_challenge = db['auth_otp_challenges'].find_one({
+        'mobile': '+919876543210', 'purpose': 'registration', 'subject': '',
+    })
+    assert registration_challenge['code_hash'] == security.otp_digest(
+        'registration', '+919876543210', registration_code,
+    )
+    assert client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210', 'purpose': 'registration', 'code': registration_code,
+    }).status_code == 200
+
+    with caplog.at_level('WARNING'):
+        forgot = client.post('/api/auth/password/forgot', json={'mobile': '9876543210'})
+    assert forgot.status_code == 202
+    assert 'forgot_password_provider_guard_passed' in caplog.text
+    assert 'forgot_password_rate_limit_passed' in caplog.text
+    assert 'AUTH DEV DIAGNOSTIC flow=forgot_password_received' in caplog.text
+    assert f'auth_source={auth_module.__file__}' in caplog.text
+    assert 'account_found=True' in caplog.text
+    assert 'phone_verified=True' in caplog.text
+    assert 'password_configured=True' in caplog.text
+    assert 'forgot_password_otp_issue_started' in caplog.text
+    assert 'flow=otp_provider_guard_passed purpose=password_reset' in caplog.text
+    assert 'flow=otp_generated purpose=password_reset' in caplog.text
+    assert 'flow=otp_challenge_persisted purpose=password_reset' in caplog.text
+    assert 'purpose=password_reset channel=console' in caplog.text
+    assert 'flow=otp_delivery_completed purpose=password_reset channel=console' in caplog.text
+    assert 'flow=otp_delivery_returned purpose=password_reset' in caplog.text
+    assert 'forgot_password_otp_issue_completed' in caplog.text
+    reset_lines = capsys.readouterr().out.strip().splitlines()
+    assert len(reset_lines) == 1
+    reset_match = re.fullmatch(
+        r'\[LOCAL OTP\] purpose=password_reset mobile_suffix=10 code=(\d{6})',
+        reset_lines[0],
+    )
+    assert reset_match
+    reset_code = reset_match.group(1)
+    reset_challenge = db['auth_otp_challenges'].find_one({
+        'mobile': '+919876543210', 'purpose': 'password_reset', 'subject': '',
+    })
+    assert reset_challenge['code_hash'] == security.otp_digest(
+        'password_reset', '+919876543210', reset_code,
+    )
+    assert reset_code not in caplog.text
+    assert '9876543210' not in caplog.text
+    assert not list(sink.glob('scrapwise-otp-*.json'))
+    assert client.post('/api/auth/otp/verify', json={
+        'mobile': '9876543210', 'purpose': 'password_reset', 'code': reset_code,
+    }).status_code == 200
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+@pytest.mark.parametrize(('user', 'skip_reason'), [
+    (None, 'account_not_found'),
+    ({'phone_verified': False, 'password_hash': 'configured'}, 'phone_not_verified'),
+    ({'phone_verified': True}, 'password_not_configured'),
+])
+def test_forgot_password_202_logs_safe_reason_when_otp_is_skipped(
+    local_otp_environment,
+    monkeypatch,
+    caplog,
+    capsys,
+    user,
+    skip_reason,
+):
+    client, _ = local_otp_environment
+    monkeypatch.setenv(local_otp.CONSOLE_OUTPUT_SETTING, '1')
+    if user is not None:
+        db['users'].insert_one({
+            'user_id': str(uuid4()), 'mobile': '+919876543210',
+            'role': 'household', 'status': 'active', **user,
+        })
+
+    with caplog.at_level('WARNING'):
+        response = client.post('/api/auth/password/forgot', json={'mobile': '9876543210'})
+
+    assert response.status_code == 202
+    assert f'reason={skip_reason}' in caplog.text
+    assert 'forgot_password_otp_issue_started' not in caplog.text
+    assert capsys.readouterr().out == ''
+    assert db['auth_otp_challenges'].find_one({
+        'mobile': '+919876543210', 'purpose': 'password_reset', 'subject': '',
+    }) is None
+    assert '9876543210' not in caplog.text
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
+def test_local_console_otp_is_silent_outside_development(
+    local_otp_environment,
+    monkeypatch,
+    capsys,
+):
+    client, _ = local_otp_environment
+    monkeypatch.setenv(local_otp.CONSOLE_OUTPUT_SETTING, '1')
+    monkeypatch.setenv('SCRAPWISE_ENV', 'production')
+
+    response = client.post('/api/auth/register/household', json={
+        'full_name': 'Test User', 'mobile': '9876543210',
+        'locality_id': 'cowl_bazar', 'password': 'TestPass123456!',
+    })
+
+    assert response.status_code == 503
+    assert capsys.readouterr().out == ''
+    assert not db['users'].items
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='Local OTP is Windows-only')
@@ -779,6 +1043,20 @@ def test_registration_unavailable_when_no_sms_and_no_user_created(environment, m
     monkeypatch.setattr(sms, 'require_sms_provider', lambda: (_ for _ in ()).throw(HTTPException(status_code=503, detail='unconfigured')))
     assert register_household(client).status_code == 503
     assert len(db['users'].items) == 0
+
+
+def test_fastapi_registers_forgot_password_from_workspace_auth_source():
+    from backend.app.main import app, auth_router
+
+    registered = next(
+        route for route in auth_router.routes
+        if route.path == '/api/auth/password/forgot'
+    )
+    assert '/api/auth/password/forgot' in app.openapi()['paths']
+    assert registered.endpoint is auth_module.forgot_password
+    assert Path(inspect.getsourcefile(registered.endpoint)).resolve() == Path(
+        auth_module.__file__,
+    ).resolve()
 
 
 def test_password_reset_revokes_old_session(environment):
@@ -1605,7 +1883,10 @@ def test_admin_bootstrap_and_management_permissions(environment, monkeypatch):
     with pytest.raises(ValueError, match='already exists'):
         bootstrap_admin.provision(db, 'Second Admin', '9766666666', 'OtherOwnerSafe123!', 'test', lambda: codes[-1][1])
     admin = db['users'].find_one({'role': 'admin'})
-    assert admin['permissions'] == ['accounts:manage', 'pickups:read_all']
+    assert admin['permissions'] == [
+        'accounts:manage', 'pickups:read_all', 'revenue:read_all',
+        'revenue:manage', 'rewards:read_all', 'rewards:manage', 'rewards:redeem',
+    ]
     assert admin['provisioning_audit']['operator'] == 'test'
     assert admin['password_hash'] != 'LocalOwnerSafe123!'
     token = login(client, '9777777777', 'LocalOwnerSafe123!').json()['access_token']
@@ -1618,6 +1899,10 @@ def test_admin_bootstrap_and_management_permissions(environment, monkeypatch):
         'prices': False,
         'clusters': False,
         'reports': False,
+        'revenue': True,
+        'revenueManage': True,
+        'rewards': True,
+        'rewardsManage': True,
     }
     assert client.get('/api/auth/admin/overview', headers=headers).json()['households'] == 1
     rows = client.get('/api/auth/admin/users?role=admin&search=local&limit=1', headers=headers).json()['items']

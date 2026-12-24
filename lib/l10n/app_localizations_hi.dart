@@ -1446,4 +1446,363 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get collectorReceiptRecorded => 'व्यापारी की प्राप्ति दर्ज है';
+
+  @override
+  String get householdRewards => 'घरेलू पुरस्कार';
+
+  @override
+  String get simulatedRewardBalance => 'सिमुलेटेड पुरस्कार क्रेडिट शेष';
+
+  @override
+  String get rewardHistory => 'पुरस्कार इतिहास';
+
+  @override
+  String get availableCoupons => 'उपलब्ध कूपन';
+
+  @override
+  String get platformFees => 'प्लेटफ़ॉर्म शुल्क';
+
+  @override
+  String get revenueManagement => 'राजस्व प्रबंधन';
+
+  @override
+  String get rewardsManagement => 'पुरस्कार प्रबंधन';
+
+  @override
+  String get rewardCreditDisclosure =>
+      'केवल सिमुलेटेड प्रचार क्रेडिट। नकद निकासी, स्थानांतरण या बाहरी वाउचर नहीं।';
+
+  @override
+  String get updatePlatformFee => 'प्लेटफ़ॉर्म शुल्क बदलें';
+
+  @override
+  String get feePerCompletedPickup => 'प्रति पूर्ण पिकअप शुल्क (INR)';
+
+  @override
+  String get changeReason => 'परिवर्तन का कारण';
+
+  @override
+  String get recordManualPayment => 'मैन्युअल भुगतान दर्ज करें';
+
+  @override
+  String get traderId => 'व्यापारी आईडी';
+
+  @override
+  String get amountInr => 'राशि (INR)';
+
+  @override
+  String get paymentReference => 'भुगतान संदर्भ';
+
+  @override
+  String get notesOptional => 'टिप्पणियाँ (वैकल्पिक)';
+
+  @override
+  String get record => 'दर्ज करें';
+
+  @override
+  String get campaign => 'अभियान';
+
+  @override
+  String get coupon => 'कूपन';
+
+  @override
+  String get activeStatus => 'सक्रिय';
+
+  @override
+  String get inactiveStatus => 'निष्क्रिय';
+
+  @override
+  String get activate => 'सक्रिय करें';
+
+  @override
+  String get deactivate => 'निष्क्रिय करें';
+
+  @override
+  String get feeConfiguration => 'शुल्क सेटिंग';
+
+  @override
+  String get manualPaymentHistory => 'मैन्युअल भुगतान इतिहास';
+
+  @override
+  String get noPaymentRecords => 'कोई भुगतान रिकॉर्ड नहीं।';
+
+  @override
+  String get outstandingTraderBalances => 'बकाया व्यापारी शेष';
+
+  @override
+  String get noOutstandingBalances => 'कोई बकाया शेष नहीं।';
+
+  @override
+  String get assessedRevenue => 'आंकलित राजस्व';
+
+  @override
+  String get genuinelyPaid => 'वास्तव में भुगतान';
+
+  @override
+  String get outstandingBalance => 'बकाया';
+
+  @override
+  String get completedPickups => 'पूर्ण पिकअप';
+
+  @override
+  String get feeAssessments => 'शुल्क आंकलन';
+
+  @override
+  String get paymentRecords => 'भुगतान रिकॉर्ड';
+
+  @override
+  String get reverse => 'वापस करें';
+
+  @override
+  String get redeem => 'रिडीम करें';
+
+  @override
+  String get noCouponsAvailable => 'कोई कूपन उपलब्ध नहीं।';
+
+  @override
+  String get noRewardActivity => 'अभी कोई पुरस्कार गतिविधि नहीं।';
+
+  @override
+  String get noRewardsIssued => 'कोई पुरस्कार जारी नहीं।';
+
+  @override
+  String get noCouponRedemptions => 'कोई कूपन रिडेम्प्शन नहीं।';
+
+  @override
+  String get couponRedemptionHistory => 'कूपन रिडेम्प्शन इतिहास';
+
+  @override
+  String get currentFee => 'वर्तमान शुल्क';
+
+  @override
+  String get eligibleFor => 'इसके लिए पात्र';
+
+  @override
+  String get expiresAt => 'समाप्ति';
+
+  @override
+  String get expiredCoupons => 'समाप्त कूपन';
+
+  @override
+  String get noExpiredCoupons => 'कोई समाप्त कूपन नहीं।';
+
+  @override
+  String get redeemedStatus => 'रिडीम किया गया';
+
+  @override
+  String get reversedStatus => 'वापस किया गया';
+
+  @override
+  String get redemptionHistory => 'रिडेम्प्शन इतिहास';
+
+  @override
+  String get noRedemptionHistory => 'कोई कूपन रिडेम्प्शन नहीं।';
+
+  @override
+  String get campaigns => 'अभियान';
+
+  @override
+  String get noCampaigns => 'कोई अभियान नहीं।';
+
+  @override
+  String get edit => 'संपादित करें';
+
+  @override
+  String get inactiveUntilVerified => 'सत्यापित होने तक निष्क्रिय';
+
+  @override
+  String get couldLoadCampaigns => 'अभियान लोड नहीं हो सके।';
+
+  @override
+  String get couldLoadFeeConfiguration => 'शुल्क सेटिंग लोड नहीं हो सकी।';
+
+  @override
+  String get feePerPickup => 'प्रति पिकअप शुल्क';
+
+  @override
+  String get assessed => 'आंकलित';
+
+  @override
+  String get paid => 'भुगतान';
+
+  @override
+  String get feeAssessmentHistory => 'शुल्क आंकलन इतिहास';
+
+  @override
+  String get noFeeAssessments => 'अभी कोई शुल्क आंकलन नहीं।';
+
+  @override
+  String get paymentHistory => 'भुगतान इतिहास';
+
+  @override
+  String get noRecordedPayments => 'कोई दर्ज भुगतान नहीं।';
+
+  @override
+  String get recordedPayment => 'दर्ज भुगतान';
+
+  @override
+  String get transaction => 'लेनदेन';
+
+  @override
+  String get simulatedBalance => 'सिमुलेटेड शेष';
+
+  @override
+  String get totalEarned => 'कुल अर्जित';
+
+  @override
+  String get totalRedeemed => 'कुल रिडीम';
+
+  @override
+  String get couldNotLoadRewards => 'पुरस्कार लोड नहीं हो सके।';
+
+  @override
+  String get couldNotLoadRevenue => 'राजस्व लोड नहीं हो सका।';
+
+  @override
+  String get rewardCredit => 'पुरस्कार क्रेडिट';
+
+  @override
+  String get couldNotLoadPayments => 'भुगतान लोड नहीं हो सके।';
+
+  @override
+  String get noMonthlyAnalytics => 'कोई मासिक विश्लेषण नहीं।';
+
+  @override
+  String get monthlyAssessedRevenue => 'मासिक आंकलित राजस्व';
+
+  @override
+  String get monthlyCollectedRevenue => 'मासिक संग्रहित राजस्व';
+
+  @override
+  String get paymentDate => 'भुगतान तिथि';
+
+  @override
+  String get eligibleServices => 'पात्र सेवाएँ';
+
+  @override
+  String get save => 'सहेजें';
+
+  @override
+  String get create => 'बनाएँ';
+
+  @override
+  String get cancel => 'रद्द करें';
+
+  @override
+  String get reversalReason => 'वापसी का कारण';
+
+  @override
+  String get reversePayment => 'भुगतान वापस करें';
+
+  @override
+  String get editRewardCampaign => 'पुरस्कार अभियान संपादित करें';
+
+  @override
+  String get createRewardCampaign => 'पुरस्कार अभियान बनाएँ';
+
+  @override
+  String get campaignKey => 'अभियान कुंजी';
+
+  @override
+  String get campaignName => 'अभियान नाम';
+
+  @override
+  String get description => 'विवरण';
+
+  @override
+  String get rewardAmount => 'पुरस्कार (INR)';
+
+  @override
+  String get editCoupon => 'कूपन संपादित करें';
+
+  @override
+  String get createCoupon => 'कूपन बनाएँ';
+
+  @override
+  String get couponCode => 'कूपन कोड';
+
+  @override
+  String get couponName => 'कूपन नाम';
+
+  @override
+  String get discountType => 'छूट प्रकार';
+
+  @override
+  String get percentage => 'प्रतिशत';
+
+  @override
+  String get fixedPromotionalValue => 'निश्चित प्रचार मूल्य';
+
+  @override
+  String get discountValue => 'छूट मूल्य';
+
+  @override
+  String get totalUsageLimit => 'कुल उपयोग सीमा (वैकल्पिक)';
+
+  @override
+  String get perUserLimit => 'प्रति उपयोगकर्ता सीमा';
+
+  @override
+  String get eligibleScrapWiseService => 'पात्र ScrapWise सेवा';
+
+  @override
+  String get chooseExpiryDate => 'समाप्ति तिथि चुनें';
+
+  @override
+  String get enterValidFee =>
+      'वैध गैर-ऋणात्मक शुल्क और परिवर्तन कारण दर्ज करें।';
+
+  @override
+  String get platformFeeUpdated => 'प्लेटफ़ॉर्म शुल्क अपडेट हुआ।';
+
+  @override
+  String get couldNotUpdateFee => 'प्लेटफ़ॉर्म शुल्क अपडेट नहीं हो सका।';
+
+  @override
+  String get paymentRequiredFields =>
+      'व्यापारी, सकारात्मक राशि और भुगतान संदर्भ आवश्यक हैं।';
+
+  @override
+  String get paymentDateFuture => 'भुगतान तिथि भविष्य में नहीं हो सकती।';
+
+  @override
+  String get manualPaymentRecorded => 'मैन्युअल भुगतान दर्ज हुआ।';
+
+  @override
+  String get couldNotRecordPayment =>
+      'भुगतान दर्ज नहीं हो सका। शेष और संदर्भ जांचें।';
+
+  @override
+  String get couldNotChangeCoupon => 'कूपन स्थिति नहीं बदली जा सकी।';
+
+  @override
+  String get couldNotChangeCampaign => 'अभियान स्थिति नहीं बदली जा सकी।';
+
+  @override
+  String get couldNotReversePayment => 'भुगतान वापस नहीं हो सका।';
+
+  @override
+  String get enterValidCampaign => 'वैध अभियान विवरण और पुरस्कार दर्ज करें।';
+
+  @override
+  String get ewasteActivationEvidence =>
+      'ई-वेस्ट चैंपियन को सत्यापित संग्रह प्रमाण चाहिए।';
+
+  @override
+  String get couldNotUpdateCampaign => 'अभियान अपडेट नहीं हो सका।';
+
+  @override
+  String get couldNotCreateCampaign => 'अभियान नहीं बन सका।';
+
+  @override
+  String get enterValidCoupon => 'वैध कूपन मूल्य और पात्रता दर्ज करें।';
+
+  @override
+  String get couldNotUpdateCoupon => 'कूपन अपडेट नहीं हो सका।';
+
+  @override
+  String get couldNotCreateCoupon => 'कूपन नहीं बन सका।';
+
+  @override
+  String get notProvided => 'उपलब्ध नहीं';
 }

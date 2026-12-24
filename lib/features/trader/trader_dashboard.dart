@@ -29,6 +29,7 @@ enum _Page {
   collections,
   team,
   inventory,
+  fees,
   map,
   forecast,
   market,
@@ -105,6 +106,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _Page.opportunities ||
         _Page.collections ||
         _Page.team ||
+        _Page.fees ||
         _Page.map ||
         _Page.profile =>
           true,
@@ -135,6 +137,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _Page.collections => _s.traderDeskManagement,
         _Page.team => _s.traderDeskTeam,
         _Page.inventory => _s.inventoryTitle,
+        _Page.fees => _s.platformFees,
         _Page.map => _s.collectionIntelligence,
         _Page.forecast => _s.intelForecast,
         _Page.market => _s.traderDeskMarket,
@@ -149,6 +152,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
     Icons.local_shipping_outlined,
     Icons.groups_outlined,
     Icons.inventory_2_outlined,
+    Icons.receipt_long_outlined,
     Icons.map_outlined,
     Icons.stacked_line_chart,
     Icons.price_change_outlined,
@@ -278,7 +282,69 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
     );
   }
 
+  Widget _metricCard(String label, String value) => Card(
+        child: SizedBox(
+          width: 180,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(color: Colors.black54)),
+                const SizedBox(height: 6),
+                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Widget _content() {
+    if (_page == _Page.fees) {
+      return _IndependentRead(
+        key: ValueKey(_revision),
+        load: () => _get('/api/revenue-rewards/trader/fees'),
+        builder: (data) {
+          final assessments = _rows(data['assessments']);
+          final payments = _rows(data['payments']);
+          final currency = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Wrap(spacing: 12, runSpacing: 12, children: [
+                _metricCard(_s.completedPickups, '${data['completed_pickups'] ?? 0}'),
+                _metricCard(_s.feePerPickup, currency.format((data['fee_per_pickup'] as num?)?.toDouble() ?? 0)),
+                _metricCard(_s.assessed, currency.format((data['total_assessed'] as num?)?.toDouble() ?? 0)),
+                _metricCard(_s.paid, currency.format((data['total_paid'] as num?)?.toDouble() ?? 0)),
+                _metricCard(_s.outstandingBalance, currency.format((data['outstanding'] as num?)?.toDouble() ?? 0)),
+              ]),
+              const SizedBox(height: 20),
+              Text(_s.feeAssessmentHistory, style: Theme.of(context).textTheme.titleMedium),
+              if (assessments.isEmpty) Text(_s.noFeeAssessments),
+              for (final row in assessments)
+                ListTile(
+                  leading: const Icon(Icons.receipt_long_outlined),
+                  title: Text('${_s.transaction} ${row['transaction_id'] ?? ''}'),
+                  subtitle: Text((row['assessment_status'] as String?) == 'pending'
+                      ? _s.hhPending
+                      : row['assessment_status'] as String? ?? ''),
+                  trailing: Text(currency.format((row['fee_amount'] as num?)?.toDouble() ?? 0)),
+                ),
+              const SizedBox(height: 20),
+              Text(_s.paymentHistory, style: Theme.of(context).textTheme.titleMedium),
+              if (payments.isEmpty) Text(_s.noRecordedPayments),
+              for (final row in payments)
+                ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+                  title: Text(row['payment_reference'] as String? ?? ''),
+                  subtitle: Text(row['reversed'] == true ? _s.reversedStatus : _s.recordedPayment),
+                  trailing: Text(currency.format((row['amount'] as num?)?.toDouble() ?? 0)),
+                ),
+            ],
+          );
+        },
+      );
+    }
     if (_page == _Page.inventory) {
       return InventoryWorkspace(key: ValueKey(_revision), dio: _dio);
     }

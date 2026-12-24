@@ -334,7 +334,12 @@ def test_daily_price_publication_is_scoped_and_versioned(replica_set_database, m
     database.users.update_one({"user_id": "administrator"}, {"$addToSet": {"permissions": {"$each": [
         "prices:manage", "transactions:read_all", "pickups:cluster",
     ]}}})
-    assert all(client.get(flags_path, headers=auth("administrator")).json().values())
+    capabilities = client.get(flags_path, headers=auth("administrator")).json()
+    assert all(capabilities[key] for key in ("accounts", "pickups", "prices", "clusters", "reports"))
+    assert capabilities["revenue"] is False
+    assert capabilities["revenueManage"] is False
+    assert capabilities["rewards"] is False
+    assert capabilities["rewardsManage"] is False
     assert client.get("/api/platform/admin/reports", headers=auth("administrator")).status_code == 200
     assert client.post("/api/pickups/cluster", headers=auth("administrator"), json={}).status_code == 200
     assert client.get("/api/platform/intelligence/clusters", headers=auth("administrator")).status_code == 200

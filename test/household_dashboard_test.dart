@@ -38,6 +38,8 @@ class _TestHouseholdApiService extends HouseholdApiService {
   List<ScrapPriceItem> prices = [];
   bool failTransactions = false;
   bool failPrices = false;
+  int rewardWalletRequests = 0;
+  int rewardWalletFailures = 0;
   @override
   Future<List<LocalityModel>> fetchLocalities() async =>
       LocalityModel.verifiedBallariLocalities;
@@ -59,6 +61,27 @@ class _TestHouseholdApiService extends HouseholdApiService {
 
   @override
   Future<double?> fetchPreviousPrice(ScrapPriceItem current) async => 8;
+
+  @override
+  Future<Map<String, dynamic>> fetchRewardsWallet() async {
+    rewardWalletRequests++;
+    if (rewardWalletFailures > 0) {
+      rewardWalletFailures--;
+      throw StateError('Rewards wallet unavailable');
+    }
+    return {
+      'wallet': {
+        'balance': 0.0,
+        'total_earned': 0.0,
+        'total_redeemed': 0.0,
+      },
+      'ledger': <Map<String, dynamic>>[],
+      'coupons': <Map<String, dynamic>>[],
+      'expired_coupons': <Map<String, dynamic>>[],
+      'redeemed_coupons': <Map<String, dynamic>>[],
+      'redemptions': <Map<String, dynamic>>[],
+    };
+  }
 }
 
 void main() {
@@ -133,6 +156,47 @@ void main() {
     expect(find.textContaining('No weight entry needed'), findsWidgets);
     expect(find.text('Estimated scrap weight'), findsNothing);
     expect(find.text('Actual scrap weight'), findsNothing);
+  });
+
+  testWidgets('Rewards displays valid empty wallet and coupon states',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(app(section: HouseholdSection.rewards));
+    await tester.pumpAndSettle();
+
+    expect(apiService.rewardWalletRequests, 1);
+    expect(find.text('Household Rewards'), findsOneWidget);
+    expect(find.text('Available coupons'), findsOneWidget);
+    expect(find.text('No coupons available.'), findsOneWidget);
+    expect(find.text('Reward history'), findsOneWidget);
+    expect(find.text('No reward activity yet.'), findsOneWidget);
+    expect(find.text('No coupon redemptions.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rewards shows request errors and retry reloads the wallet',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    apiService.rewardWalletFailures = 1;
+
+    await tester.pumpWidget(app(section: HouseholdSection.rewards));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load rewards.'), findsOneWidget);
+    expect(apiService.rewardWalletRequests, 1);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(apiService.rewardWalletRequests, 2);
+    expect(find.text('No coupons available.'), findsOneWidget);
+    expect(find.text('Could not load rewards.'), findsNothing);
   });
 
   testWidgets(

@@ -1,6 +1,6 @@
 # Local Android registration with no SMS charges
 
-Use Windows PowerShell on the PC that runs MongoDB and the Android toolchain. The provider writes the generated OTP to an owner-only file under `%LOCALAPPDATA%\Temp` on a fixed NTFS drive. The registration API returns the usual pending status. The app still needs the correct, unexpired code to activate the account.
+Use Windows PowerShell on the PC that runs MongoDB and the Android toolchain. Set `AUTH_LOCAL_OTP_CONSOLE_ENABLED=1` to print each generated OTP directly in the FastAPI terminal. Output is limited to `AUTH_SMS_PROVIDER=local_file` in the guarded development setup. If the setting is unset, local OTPs use the protected file under `%LOCALAPPDATA%\Temp`. The app still needs the correct, unexpired code to activate the account.
 
 ## Start the local API
 
@@ -11,6 +11,7 @@ Set-Location 'C:\Users\mehna\Projects\ScrapWise_Auth'
 $env:SCRAPWISE_ENV = 'development'
 $env:AUTH_SMS_PROVIDER = 'local_file'
 $env:AUTH_LOCAL_OTP_ENABLED = '1'
+$env:AUTH_LOCAL_OTP_CONSOLE_ENABLED = '1'
 $env:PYTHON_DOTENV_DISABLED = '1'
 $env:MONGODB_URI = 'mongodb://127.0.0.1:27028/?replicaSet=scrapwiseTestRs&directConnection=true'
 $env:DATABASE_NAME = 'scrapwise_android_manual_test'
@@ -68,18 +69,20 @@ flutter run -d $phone --debug --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ## Register, verify and sign in
 
 1. In the app, start household registration using a test mobile number and password. The app should advance to the verification screen. Before verification, the account cannot sign in.
-2. In a third PowerShell window, run the block below as the Windows user who started FastAPI. Enter the ten digits used for registration. The code appears in a local Windows dialog. Copy it by hand to the phone. Closing the dialog removes that delivery file.
-3. In the app, submit the code, then sign in using the same mobile number and password. If you request a resend, run the block again and use the latest file.
+2. With console output enabled, copy the line marked `purpose=registration` from Terminal 2. For password recovery, use the line marked `purpose=password_reset`. Each line is printed when that exact request is delivered.
+3. In the app, submit the code, then sign in using the same mobile number and password. If console output is disabled, the fallback file retrieval block below can read either purpose and displays it in a local Windows dialog.
 
 ```powershell
-$mobile = Read-Host '10-digit Indian test mobile used in registration'
+$mobile = Read-Host '10-digit Indian test mobile used in registration or recovery'
 if ($mobile -notmatch '^[6-9][0-9]{9}$') { throw 'Enter exactly ten digits.' }
+$purpose = Read-Host 'OTP purpose (registration or password_reset)'
+if ($purpose -notin @('registration', 'password_reset')) { throw 'Unsupported OTP purpose.' }
 $sink = Join-Path $env:LOCALAPPDATA 'Temp'
 $delivery = Get-ChildItem -LiteralPath $sink -Filter 'scrapwise-otp-*.json' -File |
     Sort-Object LastWriteTimeUtc -Descending |
     ForEach-Object {
         $record = Get-Content -Raw -LiteralPath $_.FullName | ConvertFrom-Json
-        if ($record.mobile -eq "+91$mobile" -and $record.purpose -eq 'registration') {
+        if ($record.mobile -eq "+91$mobile" -and $record.purpose -eq $purpose) {
             [pscustomobject]@{ Path = $_.FullName; Code = $record.code }
         }
     } |

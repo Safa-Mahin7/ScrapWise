@@ -11,7 +11,10 @@ from backend.app.auth.local_otp import DATABASE_NAME, enabled_for
 from backend.app.auth.schemas import normalize_mobile
 from backend.app.auth.security import hash_password, now_utc
 
-PERMISSIONS = ['accounts:manage', 'pickups:read_all']
+PERMISSIONS = [
+    'accounts:manage', 'pickups:read_all', 'revenue:read_all',
+    'revenue:manage', 'rewards:read_all', 'rewards:manage', 'rewards:redeem',
+]
 BOOTSTRAP_ID = 'local-bootstrap-admin'
 
 

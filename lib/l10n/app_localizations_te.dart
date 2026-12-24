@@ -1448,4 +1448,365 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get collectorReceiptRecorded => 'వ్యాపారి స్వీకరణ నమోదైంది';
+
+  @override
+  String get householdRewards => 'ఇంటి బహుమతులు';
+
+  @override
+  String get simulatedRewardBalance => 'సిమ్యులేటెడ్ రివార్డ్ క్రెడిట్ నిల్వ';
+
+  @override
+  String get rewardHistory => 'రివార్డ్ చరిత్ర';
+
+  @override
+  String get availableCoupons => 'అందుబాటులోని కూపన్లు';
+
+  @override
+  String get platformFees => 'ప్లాట్‌ఫామ్ రుసుములు';
+
+  @override
+  String get revenueManagement => 'ఆదాయ నిర్వహణ';
+
+  @override
+  String get rewardsManagement => 'రివార్డ్ నిర్వహణ';
+
+  @override
+  String get rewardCreditDisclosure =>
+      'సిమ్యులేటెడ్ ప్రచార క్రెడిట్లు మాత్రమే. నగదు ఉపసంహరణ, బదిలీ లేదా బాహ్య వౌచర్ లేదు.';
+
+  @override
+  String get updatePlatformFee => 'ప్లాట్‌ఫామ్ రుసుము మార్చండి';
+
+  @override
+  String get feePerCompletedPickup => 'ప్రతి పూర్తి పికప్ రుసుము (INR)';
+
+  @override
+  String get changeReason => 'మార్పు కారణం';
+
+  @override
+  String get recordManualPayment => 'మాన్యువల్ చెల్లింపు నమోదు';
+
+  @override
+  String get traderId => 'వ్యాపారి ఐడి';
+
+  @override
+  String get amountInr => 'మొత్తం (INR)';
+
+  @override
+  String get paymentReference => 'చెల్లింపు రిఫరెన్స్';
+
+  @override
+  String get notesOptional => 'గమనికలు (ఐచ్ఛికం)';
+
+  @override
+  String get record => 'నమోదు';
+
+  @override
+  String get campaign => 'ప్రచారం';
+
+  @override
+  String get coupon => 'కూపన్';
+
+  @override
+  String get activeStatus => 'చురుగైనది';
+
+  @override
+  String get inactiveStatus => 'నిష్క్రియ';
+
+  @override
+  String get activate => 'సక్రియం చేయి';
+
+  @override
+  String get deactivate => 'నిష్క్రియం చేయి';
+
+  @override
+  String get feeConfiguration => 'రుసుము సెట్టింగ్';
+
+  @override
+  String get manualPaymentHistory => 'మాన్యువల్ చెల్లింపు చరిత్ర';
+
+  @override
+  String get noPaymentRecords => 'చెల్లింపు రికార్డులు లేవు.';
+
+  @override
+  String get outstandingTraderBalances => 'బాకీ వ్యాపారి బ్యాలెన్సులు';
+
+  @override
+  String get noOutstandingBalances => 'బాకీలు లేవు.';
+
+  @override
+  String get assessedRevenue => 'అంచనా వేసిన ఆదాయం';
+
+  @override
+  String get genuinelyPaid => 'వాస్తవంగా చెల్లించబడింది';
+
+  @override
+  String get outstandingBalance => 'బాకి';
+
+  @override
+  String get completedPickups => 'పూర్తైన పికప్లు';
+
+  @override
+  String get feeAssessments => 'రుసుము అంచనాలు';
+
+  @override
+  String get paymentRecords => 'చెల్లింపు రికార్డులు';
+
+  @override
+  String get reverse => 'రివర్స్ చేయి';
+
+  @override
+  String get redeem => 'రిడీమ్ చేయి';
+
+  @override
+  String get noCouponsAvailable => 'కూపన్లు లభించలేదు.';
+
+  @override
+  String get noRewardActivity => 'ఇంకా రివార్డ్ కార్యకలాపం లేదు.';
+
+  @override
+  String get noRewardsIssued => 'రివార్డులు జారీ చేయలేదు.';
+
+  @override
+  String get noCouponRedemptions => 'కూపన్ రిడీమ్‌లు లేవు.';
+
+  @override
+  String get couponRedemptionHistory => 'కూపన్ రిడీమ్ చరిత్ర';
+
+  @override
+  String get currentFee => 'ప్రస్తుత రుసుము';
+
+  @override
+  String get eligibleFor => 'అర్హత ఉన్న సేవ';
+
+  @override
+  String get expiresAt => 'గడువు';
+
+  @override
+  String get expiredCoupons => 'గడువు ముగిసిన కూపన్లు';
+
+  @override
+  String get noExpiredCoupons => 'గడువు ముగిసిన కూపన్లు లేవు.';
+
+  @override
+  String get redeemedStatus => 'రిడీమ్ చేయబడింది';
+
+  @override
+  String get reversedStatus => 'రివర్స్ చేయబడింది';
+
+  @override
+  String get redemptionHistory => 'రిడీమ్ చరిత్ర';
+
+  @override
+  String get noRedemptionHistory => 'కూపన్ రిడీమ్‌లు లేవు.';
+
+  @override
+  String get campaigns => 'ప్రచారాలు';
+
+  @override
+  String get noCampaigns => 'ప్రచారాలు లేవు.';
+
+  @override
+  String get edit => 'సవరించు';
+
+  @override
+  String get inactiveUntilVerified => 'ధృవీకరించబడే వరకు నిష్క్రియం';
+
+  @override
+  String get couldLoadCampaigns => 'ప్రచారాలను లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get couldLoadFeeConfiguration => 'రుసుము సెట్టింగ్ లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get feePerPickup => 'ప్రతి పికప్ రుసుము';
+
+  @override
+  String get assessed => 'అంచనా';
+
+  @override
+  String get paid => 'చెల్లింపు';
+
+  @override
+  String get feeAssessmentHistory => 'రుసుము అంచనా చరిత్ర';
+
+  @override
+  String get noFeeAssessments => 'ఇంకా రుసుము అంచనాలు లేవు.';
+
+  @override
+  String get paymentHistory => 'చెల్లింపు చరిత్ర';
+
+  @override
+  String get noRecordedPayments => 'నమోదైన చెల్లింపులు లేవు.';
+
+  @override
+  String get recordedPayment => 'నమోదైన చెల్లింపు';
+
+  @override
+  String get transaction => 'లావాదేవీ';
+
+  @override
+  String get simulatedBalance => 'సిమ్యులేటెడ్ నిల్వ';
+
+  @override
+  String get totalEarned => 'మొత్తం సంపాదించినది';
+
+  @override
+  String get totalRedeemed => 'మొత్తం రిడీమ్';
+
+  @override
+  String get couldNotLoadRewards => 'రివార్డులను లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get couldNotLoadRevenue => 'ఆదాయాన్ని లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get rewardCredit => 'రివార్డ్ క్రెడిట్';
+
+  @override
+  String get couldNotLoadPayments => 'చెల్లింపులను లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get noMonthlyAnalytics => 'నెలవారీ విశ్లేషణ లేదు.';
+
+  @override
+  String get monthlyAssessedRevenue => 'నెలవారీ అంచనా ఆదాయం';
+
+  @override
+  String get monthlyCollectedRevenue => 'నెలవారీ వసూలు ఆదాయం';
+
+  @override
+  String get paymentDate => 'చెల్లింపు తేది';
+
+  @override
+  String get eligibleServices => 'అర్హత ఉన్న సేవలు';
+
+  @override
+  String get save => 'సేవ్ చేయి';
+
+  @override
+  String get create => 'సృష్టించు';
+
+  @override
+  String get cancel => 'రద్దు';
+
+  @override
+  String get reversalReason => 'రివర్సల్ కారణం';
+
+  @override
+  String get reversePayment => 'చెల్లింపును రివర్స్ చేయి';
+
+  @override
+  String get editRewardCampaign => 'రివార్డ్ ప్రచారాన్ని సవరించు';
+
+  @override
+  String get createRewardCampaign => 'రివార్డ్ ప్రచారాన్ని సృష్టించు';
+
+  @override
+  String get campaignKey => 'ప్రచార కీ';
+
+  @override
+  String get campaignName => 'ప్రచార పేరు';
+
+  @override
+  String get description => 'వివరణ';
+
+  @override
+  String get rewardAmount => 'రివార్డ్ (INR)';
+
+  @override
+  String get editCoupon => 'కూపన్ సవరించు';
+
+  @override
+  String get createCoupon => 'కూపన్ సృష్టించు';
+
+  @override
+  String get couponCode => 'కూపన్ కోడ్';
+
+  @override
+  String get couponName => 'కూపన్ పేరు';
+
+  @override
+  String get discountType => 'తగ్గింపు రకం';
+
+  @override
+  String get percentage => 'శాతం';
+
+  @override
+  String get fixedPromotionalValue => 'స్థిర ప్రచార విలువ';
+
+  @override
+  String get discountValue => 'తగ్గింపు విలువ';
+
+  @override
+  String get totalUsageLimit => 'మొత్తం ఉపయోగ పరిమితి (ఐచ్ఛికం)';
+
+  @override
+  String get perUserLimit => 'ప్రతి వినియోగదారు పరిమితి';
+
+  @override
+  String get eligibleScrapWiseService => 'అర్హత ఉన్న ScrapWise సేవ';
+
+  @override
+  String get chooseExpiryDate => 'గడువు తేదీ ఎంచుకోండి';
+
+  @override
+  String get enterValidFee =>
+      'చెల్లుబాటు అయ్యే ప్రతికూలత లేని రుసుము మరియు కారణం నమోదు చేయండి.';
+
+  @override
+  String get platformFeeUpdated => 'ప్లాట్‌ఫామ్ రుసుము నవీకరించబడింది.';
+
+  @override
+  String get couldNotUpdateFee => 'ప్లాట్‌ఫామ్ రుసుము నవీకరించలేకపోయాము.';
+
+  @override
+  String get paymentRequiredFields =>
+      'వ్యాపారి, ధనాత్మక మొత్తం మరియు చెల్లింపు రిఫరెన్స్ అవసరం.';
+
+  @override
+  String get paymentDateFuture => 'చెల్లింపు తేది భవిష్యత్తులో ఉండకూడదు.';
+
+  @override
+  String get manualPaymentRecorded => 'మాన్యువల్ చెల్లింపు నమోదైంది.';
+
+  @override
+  String get couldNotRecordPayment =>
+      'చెల్లింపును నమోదు చేయలేకపోయాము. బాకి మరియు రిఫరెన్స్ పరిశీలించండి.';
+
+  @override
+  String get couldNotChangeCoupon => 'కూపన్ స్థితిని మార్చలేకపోయాము.';
+
+  @override
+  String get couldNotChangeCampaign => 'ప్రచార స్థితిని మార్చలేకపోయాము.';
+
+  @override
+  String get couldNotReversePayment => 'చెల్లింపును రివర్స్ చేయలేకపోయాము.';
+
+  @override
+  String get enterValidCampaign =>
+      'చెల్లుబాటు అయ్యే ప్రచార వివరాలు మరియు రివార్డ్ నమోదు చేయండి.';
+
+  @override
+  String get ewasteActivationEvidence =>
+      'ఇ-వేస్ట్ ఛాంపియన్‌కు ధృవీకృత సేకరణ प्रमाणం అవసరం.';
+
+  @override
+  String get couldNotUpdateCampaign => 'ప్రచారాన్ని నవీకరించలేకపోయాము.';
+
+  @override
+  String get couldNotCreateCampaign => 'ప్రచారాన్ని సృష్టించలేకపోయాము.';
+
+  @override
+  String get enterValidCoupon =>
+      'చెల్లుబాటు కూపన్ విలువ మరియు అర్హత నమోదు చేయండి.';
+
+  @override
+  String get couldNotUpdateCoupon => 'కూపన్‌ను నవీకరించలేకపోయాము.';
+
+  @override
+  String get couldNotCreateCoupon => 'కూపన్‌ను సృష్టించలేకపోయాము.';
+
+  @override
+  String get notProvided => 'నమోదు లేదు';
 }

@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 
@@ -11,6 +12,7 @@ from fastapi import HTTPException
 
 _passwords = PasswordHasher()
 _DUMMY_HASH = _passwords.hash(secrets.token_urlsafe(32))
+logger = logging.getLogger(__name__)
 
 
 def now_utc() -> datetime:
@@ -46,6 +48,7 @@ def token_digest(token: str) -> str:
 def otp_digest(purpose: str, mobile: str, code: str, subject: str = '') -> str:
     key = os.getenv('AUTH_OTP_SECRET', '')
     if len(key) < 32:
+        logger.error('OTP operation blocked: AUTH_OTP_SECRET is missing or too short')
         raise HTTPException(status_code=503, detail='Authentication OTP secret is not configured')
     message = f'{purpose}|{mobile}|{subject}|{code}'.encode('utf-8')
     return hmac.new(key.encode('utf-8'), message, hashlib.sha256).hexdigest()
