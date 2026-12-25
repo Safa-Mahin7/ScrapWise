@@ -24,7 +24,7 @@ jobs:
       - name: Build Flutter, FastAPI and CPU models
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          docker build --label "org.opencontainers.image.revision=$SOURCE" -t "$IMAGE" .
+          docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.source=https://github.com/Safa-Mahin7/ScrapWise" --label "org.opencontainers.image.revision=$SOURCE" -t "$IMAGE" .
       - name: Check the web bundle, API and ML dependencies
         run: |
           docker run --rm --network none --entrypoint python "$IMAGE" -c '
@@ -40,4 +40,4 @@ jobs:
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'docker logout ghcr.io >/dev/null' EXIT
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
+          docker push --platform linux/amd64 "$IMAGE"
