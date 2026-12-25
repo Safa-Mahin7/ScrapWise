@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+pymongo
+python-dotenv
+python-multipart
+argon2-cffi
+google-auth
+httpx
+requests
+pandas
+numpy
+scikit-learn
+Pillow
+tensorflow
+ultralytics
+torch
+joblib

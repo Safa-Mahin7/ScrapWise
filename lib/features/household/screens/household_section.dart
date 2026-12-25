@@ -4,6 +4,7 @@ enum HouseholdSection {
   home(''),
   collection('collection'),
   activity('activity'),
+  rewards('rewards'),
   ewaste('e-waste'),
   prices('prices'),
   guide('guide'),

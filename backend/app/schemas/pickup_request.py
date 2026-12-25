@@ -1,9 +1,15 @@
 
 from datetime import date
+from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+BookingType = Literal["household", "society"]
+
+
 class PickupRequestCreate(BaseModel):
+    booking_type: BookingType = "household"
+    accepted_fee_paise: int = Field(strict=True, ge=0, le=10_000_000)
     household_id: str = Field(min_length=1)
     locality_id: str = Field(min_length=1)
 
@@ -41,6 +47,8 @@ class PickupAssignmentRequest(BaseModel):
 
 
 class PickupRequestResponse(BaseModel):
+    booking_type: BookingType
+    accepted_fee_paise: int
     request_id: str
     household_id: str
     locality_id: str

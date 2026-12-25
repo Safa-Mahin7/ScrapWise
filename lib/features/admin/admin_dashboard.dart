@@ -14,6 +14,7 @@ import 'admin_api.dart';
 import 'platform_settings.dart';
 import 'account_actions.dart';
 import 'managed_invitation_dialog.dart';
+import 'revenue_rewards_view.dart';
 
 enum _Section {
   overview,
@@ -33,7 +34,9 @@ enum _Section {
   predictive,
   performance,
   quality,
-  account
+  account,
+  revenue,
+  rewards
 }
 
 typedef _Destination = ({
@@ -411,6 +414,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
           page: (_) => AdminAnalytics(api: _api, mode: AnalyticsMode.quality)),
       _Section.invitations:
           entry(s.adminInvites, Icons.mail_outline, capability: 'accounts'),
+      _Section.revenue: entry(
+          'Revenue Management', Icons.account_balance_outlined,
+          capability: 'revenue',
+          page: (_) => RevenueRewardsView(
+              api: _api,
+              rewards: false,
+              canManage: capabilities['revenueManage'] == true)),
+      _Section.rewards: entry(
+          'Rewards Management', Icons.card_giftcard_outlined,
+          capability: 'rewards',
+          page: (_) => RevenueRewardsView(
+              api: _api,
+              rewards: true,
+              canManage: capabilities['rewardsManage'] == true)),
       _Section.account: entry(s.adminAccount, Icons.account_circle_outlined),
     };
   }
@@ -462,8 +479,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
               _Section.localities,
               _Section.ewaste,
               _Section.invitations,
-              _Section.quality
-            ],
+              _Section.quality,
+              _Section.revenue,
+              _Section.rewards,
+          ],
             s.commandSettings: [_Section.account],
           };
           return Column(

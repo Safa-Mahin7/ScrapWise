@@ -1448,4 +1448,408 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get collectorReceiptRecorded => 'تاجر نے وصولی درج کی';
+
+  @override
+  String get householdRewards => 'گھریلو انعامات';
+
+  @override
+  String get simulatedRewardBalance => 'فرضی انعامی کریڈٹ بیلنس';
+
+  @override
+  String get rewardHistory => 'انعامات کی تاریخ';
+
+  @override
+  String get availableCoupons => 'دستیاب کوپن';
+
+  @override
+  String get platformFees => 'پلیٹ فارم فیس';
+
+  @override
+  String get revenueManagement => 'آمدنی کا انتظام';
+
+  @override
+  String get rewardsManagement => 'انعامات کا انتظام';
+
+  @override
+  String get rewardCreditDisclosure =>
+      'صرف فرضی تشہیری کریڈٹ۔ نقد رقم نکالنے، منتقلی یا بیرونی واؤچر کی سہولت نہیں۔';
+
+  @override
+  String get updatePlatformFee => 'پلیٹ فارم فیس تبدیل کریں';
+
+  @override
+  String get feePerCompletedPickup => 'فی مکمل پک اپ فیس (INR)';
+
+  @override
+  String get changeReason => 'تبدیلی کی وجہ';
+
+  @override
+  String get recordManualPayment => 'دستی ادائیگی درج کریں';
+
+  @override
+  String get traderId => 'تاجر آئی ڈی';
+
+  @override
+  String get amountInr => 'رقم (INR)';
+
+  @override
+  String get paymentReference => 'ادائیگی کا حوالہ';
+
+  @override
+  String get notesOptional => 'نوٹس (اختیاری)';
+
+  @override
+  String get record => 'درج کریں';
+
+  @override
+  String get campaign => 'مہم';
+
+  @override
+  String get coupon => 'کوپن';
+
+  @override
+  String get activeStatus => 'فعال';
+
+  @override
+  String get inactiveStatus => 'غیر فعال';
+
+  @override
+  String get activate => 'فعال کریں';
+
+  @override
+  String get deactivate => 'غیر فعال کریں';
+
+  @override
+  String get feeConfiguration => 'فیس کی ترتیب';
+
+  @override
+  String get manualPaymentHistory => 'دستی ادائیگی کی تاریخ';
+
+  @override
+  String get noPaymentRecords => 'ادائیگی کا کوئی ریکارڈ نہیں۔';
+
+  @override
+  String get outstandingTraderBalances => 'بقایا تاجر بیلنس';
+
+  @override
+  String get noOutstandingBalances => 'کوئی بقایا نہیں۔';
+
+  @override
+  String get assessedRevenue => 'اندازہ شدہ آمدنی';
+
+  @override
+  String get genuinelyPaid => 'اصل ادائیگی';
+
+  @override
+  String get outstandingBalance => 'بقایا';
+
+  @override
+  String get completedPickups => 'مکمل پک اپ';
+
+  @override
+  String get feeAssessments => 'فیس کے تعینات';
+
+  @override
+  String get paymentRecords => 'ادائیگی کے ریکارڈ';
+
+  @override
+  String get reverse => 'واپس کریں';
+
+  @override
+  String get redeem => 'ریڈیم کریں';
+
+  @override
+  String get noCouponsAvailable => 'کوئی کوپن دستیاب نہیں۔';
+
+  @override
+  String get noRewardActivity => 'ابھی کوئی انعام کی سرگرمی نہیں۔';
+
+  @override
+  String get noRewardsIssued => 'کوئی انعام جاری نہیں۔';
+
+  @override
+  String get noCouponRedemptions => 'کوئی کوپن ریڈیمیشن نہیں۔';
+
+  @override
+  String get couponRedemptionHistory => 'کوپن ریڈیمپشن کی تاریخ';
+
+  @override
+  String get currentFee => 'موجودہ فیس';
+
+  @override
+  String get eligibleFor => 'اہل خدمات';
+
+  @override
+  String get expiresAt => 'اختتام';
+
+  @override
+  String get expiredCoupons => 'میعاد ختم کوپن';
+
+  @override
+  String get noExpiredCoupons => 'کوئی میعاد ختم کوپن نہیں۔';
+
+  @override
+  String get redeemedStatus => 'ریڈیم کیا گیا';
+
+  @override
+  String get reversedStatus => 'واپس کیا گیا';
+
+  @override
+  String get redemptionHistory => 'ریڈیمیشن تاریخ';
+
+  @override
+  String get noRedemptionHistory => 'کوئی کوپن ریڈیمیشن نہیں۔';
+
+  @override
+  String get campaigns => 'مہمات';
+
+  @override
+  String get noCampaigns => 'کوئی مہم نہیں۔';
+
+  @override
+  String get edit => 'ترمیم';
+
+  @override
+  String get inactiveUntilVerified => 'تصدیق تک غیر فعال';
+
+  @override
+  String get couldLoadCampaigns => 'مہمات لوڈ نہیں ہو سکیں۔';
+
+  @override
+  String get couldLoadFeeConfiguration => 'فیس کی ترتیب لوڈ نہیں ہوئی۔';
+
+  @override
+  String get feePerPickup => 'فی پک اپ فیس';
+
+  @override
+  String get assessed => 'اندازہ شدہ';
+
+  @override
+  String get paid => 'ادائیگی';
+
+  @override
+  String get feeAssessmentHistory => 'فیس کے تعینات کی تاریخ';
+
+  @override
+  String get noFeeAssessments => 'ابھی کوئی فیس تعین نہیں۔';
+
+  @override
+  String get paymentHistory => 'ادائیگی کی تاریخ';
+
+  @override
+  String get noRecordedPayments => 'کوئی درج ادائیگی نہیں۔';
+
+  @override
+  String get recordedPayment => 'درج ادائیگی';
+
+  @override
+  String get transaction => 'لین دین';
+
+  @override
+  String get simulatedBalance => 'فرضی بیلنس';
+
+  @override
+  String get totalEarned => 'کل حاصل';
+
+  @override
+  String get totalRedeemed => 'کل ریڈیم';
+
+  @override
+  String get couldNotLoadRewards => 'انعامات لوڈ نہیں ہو سکے۔';
+
+  @override
+  String get couldNotLoadRevenue => 'آمدنی لوڈ نہیں ہو سکی۔';
+
+  @override
+  String get rewardCredit => 'انعامی کریڈٹ';
+
+  @override
+  String get couldNotLoadPayments => 'ادائیگی لوڈ نہیں ہو سکی۔';
+
+  @override
+  String get noMonthlyAnalytics => 'کوئی ماہانہ تجزیہ نہیں۔';
+
+  @override
+  String get monthlyAssessedRevenue => 'ماہانہ اندازہ شدہ آمدنی';
+
+  @override
+  String get monthlyCollectedRevenue => 'ماہانہ وصول شدہ آمدنی';
+
+  @override
+  String get paymentDate => 'ادائیگی کی تاریخ';
+
+  @override
+  String get eligibleServices => 'اہل خدمات';
+
+  @override
+  String get save => 'محفوظ کریں';
+
+  @override
+  String get create => 'بنائیں';
+
+  @override
+  String get cancel => 'منسوخ';
+
+  @override
+  String get reversalReason => 'واپسی کی وجہ';
+
+  @override
+  String get reversePayment => 'ادائیگی واپس کریں';
+
+  @override
+  String get editRewardCampaign => 'انعامی مہم میں ترمیم';
+
+  @override
+  String get createRewardCampaign => 'انعامی مہم بنائیں';
+
+  @override
+  String get campaignKey => 'مہم کی کنجی';
+
+  @override
+  String get campaignName => 'مہم کا نام';
+
+  @override
+  String get description => 'تفصیل';
+
+  @override
+  String get rewardAmount => 'انعام (INR)';
+
+  @override
+  String get editCoupon => 'کوپن میں ترمیم';
+
+  @override
+  String get createCoupon => 'کوپن بنائیں';
+
+  @override
+  String get couponCode => 'کوپن کوڈ';
+
+  @override
+  String get couponName => 'کوپن کا نام';
+
+  @override
+  String get discountType => 'رعایت کی قسم';
+
+  @override
+  String get percentage => 'فیصد';
+
+  @override
+  String get fixedPromotionalValue => 'مقررہ تشہیری قیمت';
+
+  @override
+  String get discountValue => 'رعایت کی قیمت';
+
+  @override
+  String get totalUsageLimit => 'کل استعمال کی حد (اختیاری)';
+
+  @override
+  String get perUserLimit => 'فی صارف حد';
+
+  @override
+  String get eligibleScrapWiseService => 'اہل ScrapWise سروس';
+
+  @override
+  String get chooseExpiryDate => 'ختم ہونے کی تاریخ';
+
+  @override
+  String get enterValidFee => 'درست غیر منفی فیس اور تبدیلی کی وجہ درج کریں۔';
+
+  @override
+  String get platformFeeUpdated => 'پلیٹ فارم فیس اپ ڈیٹ ہو گئی۔';
+
+  @override
+  String get couldNotUpdateFee => 'پلیٹ فارم فیس اپ ڈیٹ نہیں ہو سکی۔';
+
+  @override
+  String get paymentRequiredFields =>
+      'تاجر، مثبت رقم اور ادائیگی کا حوالہ ضروری ہیں۔';
+
+  @override
+  String get paymentDateFuture => 'ادائیگی کی تاریخ مستقبل میں نہیں ہو سکتی۔';
+
+  @override
+  String get manualPaymentRecorded => 'دستی ادائیگی درج ہو گئی۔';
+
+  @override
+  String get couldNotRecordPayment =>
+      'ادائیگی درج نہیں ہو سکی۔ بقایا اور حوالہ چیک کریں۔';
+
+  @override
+  String get couldNotChangeCoupon => 'کوپن کی حالت نہیں بدلی جا سکی۔';
+
+  @override
+  String get couldNotChangeCampaign => 'مہم کی حالت نہیں بدلی جا سکی۔';
+
+  @override
+  String get couldNotReversePayment => 'ادائیگی واپس نہیں ہو سکی۔';
+
+  @override
+  String get enterValidCampaign => 'درست مہم تفصیل اور انعام درج کریں۔';
+
+  @override
+  String get ewasteActivationEvidence =>
+      'ای-ویسٹ چیمپئن کے لیے تصدیق شدہ جمع آوری کا ثبوت لازم ہے۔';
+
+  @override
+  String get couldNotUpdateCampaign => 'مہم اپ ڈیٹ نہیں ہوئی۔';
+
+  @override
+  String get couldNotCreateCampaign => 'مہم نہیں بنائی جا سکی۔';
+
+  @override
+  String get enterValidCoupon => 'درست کوپن قیمت اور اہلیت درج کریں۔';
+
+  @override
+  String get couldNotUpdateCoupon => 'کوپن اپ ڈیٹ نہیں ہوا۔';
+
+  @override
+  String get couldNotCreateCoupon => 'کوپن نہیں بنایا جا سکا۔';
+
+  @override
+  String get notProvided => 'دستیاب نہیں';
+
+  @override
+  String get pickupBookingType => 'بکنگ کی قسم';
+
+  @override
+  String get societyBooking => 'سوسائٹی پک اپ';
+
+  @override
+  String get societyBookingHelp =>
+      'ایک منتظم پورے گروپ کے لیے ایک پک اپ بک کرتا ہے اور مشترکہ ادائیگی کی تصدیق کرتا ہے۔';
+
+  @override
+  String get convenienceFee => 'سہولت فیس';
+
+  @override
+  String get netPayout => 'خالص ادائیگی';
+
+  @override
+  String get pickupFeeHelp =>
+      'گھرانے کی تصدیق پر کباڑ کی قیمت سے ایک بار یہ فیس کاٹی جائے گی۔ قیمت فیس کے برابر یا کم ہو تو فیس معاف ہوگی۔';
+
+  @override
+  String get pickupFeeChanged =>
+      'فیس تبدیل ہوگئی ہے۔ دوبارہ جمع کرنے سے پہلے نئی رقم دیکھیں۔';
+
+  @override
+  String get feeSettlements => 'فیس کا حساب';
+
+  @override
+  String get traderCharge => 'فی پک اپ تاجر کی فیس';
+
+  @override
+  String get withheldFees => 'ادائیگیوں سے کٹی فیس';
+
+  @override
+  String get legacyTraderFee => 'تاجر کی پچھلی فیس';
+
+  @override
+  String get settlementDue => 'بھیجنے کی رقم';
+
+  @override
+  String get feeSettlementHelp =>
+      'تاجر گھرانے کی ادائیگی سے کٹی فیس ScrapWise کو بھیجتا ہے۔ تاجر اور جمع کرنے والے پر کوئی اضافی فیس نہیں۔ ادائیگیاں دستی طور پر درج ہوتی ہیں۔';
+
+  @override
+  String get grossScrapValue => 'کباڑ کی کل قیمت';
 }

@@ -7,11 +7,15 @@ from pymongo.collection import Collection
 
 from ..schemas.pickup_request import PickupRequestCreate
 from .clustering import cluster_pickup_requests
+from .pickup_optimizer import optimize_pickup_route, get_cluster_priority
 
 
 def create_pickup_request(
     collection: Collection,
     payload: PickupRequestCreate,
+    *,
+    fee_config_version: int,
+    fee_collection_mode: str = "legacy",
 ) -> dict:
     """Save a household pickup request."""
 
@@ -23,6 +27,7 @@ def create_pickup_request(
 
     request = {
         **data,
+        "fee_config_version": fee_config_version,
         "request_id": str(uuid4()),
         "status": "pending",
         "cluster_id": None,
@@ -32,6 +37,11 @@ def create_pickup_request(
         "data_source": "real_household_request",
     }
 
+    if fee_collection_mode in ("manual", "demo"):
+        request["fee_collection_mode"] = fee_collection_mode
+        request["booking_fee_status"] = "awaiting_verification" if data["accepted_fee_paise"] else "waived"
+        if data["accepted_fee_paise"]:
+            request["status"] = "awaiting_fee_payment"
     collection.insert_one(request)
     request.pop("_id", None)
 
@@ -153,7 +163,16 @@ def generate_pickup_clusters(
 
             all_summaries.append(cluster_record)
 
-    # Store the cluster summaries in MongoDB.
+    # Enrich summaries before inserting them, so refresh shows the same results.
+    for summary in all_summaries:
+        members = [
+            item for item in all_assignments
+            if item["cluster_id"] == summary["cluster_id"]
+        ]
+        summary.update(optimize_pickup_route(members))
+        summary["priority"] = get_cluster_priority(len(members))
+        summary["distance_type"] = "straight_line_estimate"
+
     if all_summaries:
         clusters_collection.insert_many(all_summaries)
 

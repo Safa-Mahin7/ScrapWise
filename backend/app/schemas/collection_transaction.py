@@ -3,15 +3,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .pickup_request import BookingType
+
 
 class MaterialWeight(BaseModel):
     material_type: str = Field(min_length=1)
 
     # Weight measured by the collector
-    actual_weight_kg: float = Field(gt=0)
+    actual_weight_kg: float = Field(gt=0, allow_inf_nan=False)
 
     # Price agreed with the household
-    agreed_rate_per_kg: float = Field(ge=0)
+    agreed_rate_per_kg: float = Field(ge=0, allow_inf_nan=False)
 
 
 class CollectionTransactionCreate(BaseModel):
@@ -42,6 +44,9 @@ class CollectionTransactionResponse(
     transaction_id: str
 
     total_amount: float = Field(ge=0)
+    booking_type: BookingType
+    convenience_fee: float = Field(ge=0)
+    household_payout: float = Field(ge=0)
 
     transaction_status: Literal[
         "awaiting_household_confirmation",

@@ -62,6 +62,11 @@ class _AdminAnalyticsState extends State<AdminAnalytics> {
                 leading: const Icon(Icons.science_outlined),
                 title: Text(s.adminEmpty)))
       else ...[
+        if (data['model'] case final String model)
+          Text(
+            '$model - Synthetic prototype evaluation',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         Text(
             "${data['start']} ? ${data['end']} ? ${(data['sources'] as List).join(', ')}"),
         const SizedBox(height: 10),

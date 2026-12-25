@@ -41,6 +41,81 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+
+  <script>
+    // Browser camera only opens after the explicit Take Photo button.
+    window.scrapwiseCapturePhoto = function () {
+      return new Promise((resolve, reject) => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          reject(new Error('Camera unavailable on this browser or insecure origin.'));
+          return;
+        }
+        const dialog = document.createElement('dialog');
+        dialog.style.cssText = 'max-width:min(92vw,540px);width:100%;padding:20px;border:1px solid #c8d8ce;border-radius:16px;background:#fff;color:#153a2b;font:16px Arial,sans-serif;box-shadow:0 16px 60px #0005';
+        const title = document.createElement('h2');
+        title.textContent = 'Take a device photo';
+        title.style.marginTop = '0';
+        const status = document.createElement('p');
+        status.textContent = 'Allow camera access to start the preview.';
+        const video = document.createElement('video');
+        video.autoplay = true; video.muted = true; video.playsInline = true;
+        video.style.cssText = 'width:100%;max-height:50vh;object-fit:contain;border-radius:10px;background:#153a2b';
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:12px;justify-content:flex-end;margin-top:16px';
+        const cancel = document.createElement('button');
+        cancel.textContent = 'Cancel';
+        const capture = document.createElement('button');
+        capture.textContent = 'Capture';
+        capture.disabled = true;
+        for (const button of [cancel,capture]) {
+          button.type='button';
+          button.style.cssText='padding:10px 18px;border-radius:20px;border:1px solid #236748;background:white;color:#153a2b;cursor:pointer;font:inherit';
+          actions.append(button);
+        }
+        dialog.append(title,status,video,actions);
+        document.body.append(dialog);
+        let stream = null, settled = false;
+        const stop = (s) => { if(s) for(const track of s.getTracks()) track.stop(); };
+        function finish(result, error) {
+          if (settled) return;
+          settled = true;
+          stop(stream);
+          video.srcObject = null;
+          window.removeEventListener('pagehide', close);
+          dialog.remove();
+          if(error) reject(error); else resolve(result);
+        }
+        const close = () => finish(null);
+        cancel.onclick = close;
+        dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+        window.addEventListener('pagehide', close);
+        capture.onclick = () => {
+          if(!video.videoWidth || !video.videoHeight) return;
+          try {
+            const ratio = Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.max(1,Math.round(video.videoWidth*ratio));
+            canvas.height=Math.max(1,Math.round(video.videoHeight*ratio));
+            canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+            finish(canvas.toDataURL('image/jpeg',0.9).split(',')[1]);
+          } catch(error) { finish(null,error); }
+        };
+        video.addEventListener('loadeddata', () => {
+          if(settled) return;
+          status.textContent='Frame the complete device, then capture.';
+          capture.disabled=false;
+        });
+        try { dialog.showModal(); } catch(error) { finish(null,error); return; }
+        navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+          .then(s => {
+            if(settled) { stop(s); return; }
+            stream=s;
+            video.srcObject=s;
+            return video.play();
+          }).catch(error => finish(null,error));
+      });
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

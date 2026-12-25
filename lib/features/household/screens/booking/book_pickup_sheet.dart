@@ -61,6 +61,24 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   late final SessionController _session;
 
   int _currentStep = 0;
+  String _bookingType = 'household';
+  Map<String, int>? _fees;
+  bool _feeError = false;
+
+  String _price(int paise) => '₹${(paise / 100).toStringAsFixed(2)}';
+
+  Future<void> _loadFees() async {
+    setState(() {
+      _fees = null;
+      _feeError = false;
+    });
+    try {
+      final fees = await _apiService.fetchPickupFees();
+      if (mounted) setState(() => _fees = fees);
+    } catch (_) {
+      if (mounted) setState(() => _feeError = true);
+    }
+  }
 
   // Form selections
   final Set<String> _selectedMaterials = <String>{};
@@ -78,6 +96,12 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   bool _isSubmitting = false;
   String? _submissionError;
   PickupBookingResponse? _submittedResponse;
+  Future<Map<String, dynamic>>? _paymentInfo;
+  String _feeHelp() => _fees?['separate'] == 1
+      ? (_fees?['demo'] == 1
+          ? 'Demo only: no money is transferred. Admin verifies the test booking fee before dispatch.'
+          : 'Pay the booking fee separately to ScrapWise. The full scrap value is paid to you. Dispatch starts after payment verification.')
+      : householdStrings(context).pickupFeeHelp;
 
   @override
   void initState() {
@@ -86,6 +110,7 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     _session = widget.sessionController ?? SessionController.instance;
     _point = widget.initialPoint;
     _loadLocalities();
+    _loadFees();
   }
 
   @override
@@ -125,7 +150,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
   }
 
   Future<void> _submitRequest() async {
-    if (_isSubmitting) return;
+    final acceptedFee = _fees?[_bookingType];
+    if (_isSubmitting || acceptedFee == null) return;
 
     final userId = _session.user?['user_id'] as String?;
     if (userId == null || userId.isEmpty) {
@@ -163,6 +189,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     try {
       final booking = PickupBookingRequest(
         householdId: userId,
+        bookingType: _bookingType,
+        acceptedFeePaise: acceptedFee,
         localityId: _selectedLocality!.localityId,
         latitude: _point!.latitude,
         longitude: _point!.longitude,
@@ -178,8 +206,18 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
         setState(() {
           _isSubmitting = false;
           _submittedResponse = response;
+          if (response.status == 'awaiting_fee_payment') {
+            _paymentInfo = _apiService.bookingPaymentInfo();
+          }
         });
       }
+    } on PickupFeeChanged {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submissionError = householdStrings(context).pickupFeeChanged;
+      });
+      await _loadFees();
     } on ServiceUnavailableException catch (e) {
       if (mounted) {
         setState(() {
@@ -449,6 +487,42 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
     );
   }
 
+  Widget _bookingOptions() {
+    final s = householdStrings(context);
+    final fees = _fees;
+    if (_feeError) {
+      return TextButton.icon(
+        onPressed: _loadFees,
+        icon: const Icon(Icons.refresh),
+        label: Text('${s.couldLoadFeeConfiguration} ${s.retryButton}'),
+      );
+    }
+    if (fees == null) return const LinearProgressIndicator();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.pickupBookingType, style: AppTextStyles.titleMedium),
+        Wrap(spacing: 8, children: [
+          for (final type in ['household', 'society'])
+            ChoiceChip(
+              key: ValueKey('booking-$type'),
+              label: Text(
+                '${type == 'household' ? s.hhHousehold : s.societyBooking} · ${_price(fees[type]!)}',
+              ),
+              selected: type == _bookingType,
+              onSelected: _isSubmitting ? null : (_) => setState(() {
+                _bookingType = type;
+                _submissionError = null;
+              }),
+            ),
+        ]),
+        if (_bookingType == 'society') Text(s.societyBookingHelp),
+        Text(_feeHelp(), style: AppTextStyles.bodySmall),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
   Widget _buildScheduleStep() {
     final formattedDate =
         MaterialLocalizations.of(context).formatMediumDate(_preferredDate);
@@ -457,6 +531,8 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('Schedule & Slot', style: AppTextStyles.titleMedium),
+        const SizedBox(height: 12),
+        _bookingOptions(),
         const SizedBox(height: 10),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -506,6 +582,17 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('Review Booking Summary', style: AppTextStyles.titleMedium),
+        const SizedBox(height: 12),
+        if (_fees == null)
+          _bookingOptions()
+        else ...[
+          Text(
+            '${_bookingType == 'society' ? householdStrings(context).societyBooking : householdStrings(context).hhHousehold}'
+            ' · ${householdStrings(context).convenienceFee} ${_price(_fees![_bookingType]!)}',
+            style: AppTextStyles.titleMedium,
+          ),
+          Text(_feeHelp()),
+        ],
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
@@ -611,6 +698,10 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
             label: _currentStep == 3 ? 'Confirm & Submit' : 'Next Step',
             isLoading: _isSubmitting,
             onPressed: () {
+              if (_currentStep >= 2 && _fees == null) {
+                if (_feeError) _loadFees();
+                return;
+              }
               if (_currentStep == 3) {
                 _submitRequest();
                 return;
@@ -691,11 +782,39 @@ class _BookPickupSheetState extends State<BookPickupSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'The collector will visit your address, physically weigh the materials, and enter the mutually agreed transaction rates.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMedium,
-          ),
+          if (response.status == 'awaiting_fee_payment') ...[
+            const Text('Booking fee awaiting verification', style: AppTextStyles.titleLarge),
+            Text('Fee: ${_price(response.acceptedFeePaise ?? 0)}'),
+            FutureBuilder<Map<String, dynamic>>(
+              future: _paymentInfo,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LinearProgressIndicator();
+                }
+                if (snapshot.hasError || !snapshot.hasData) {
+                  return const Text('Payment instructions unavailable. Do not pay; contact ScrapWise.');
+                }
+                final data = snapshot.data!;
+                if (data['booking_fee_mode'] == 'demo') {
+                  return const Text('DEMO ONLY. No payment is made. Admin can verify the test booking using the request ID above.');
+                }
+                if (data['booking_fee_mode'] != 'manual' || data['booking_upi_id'] == null) {
+                  return const Text('Payment unavailable. Do not pay; contact ScrapWise.');
+                }
+                return Column(children: [
+                  const Text('Pay the exact booking fee using your UPI app.'),
+                  SelectableText(data['booking_upi_id'].toString()),
+                  const Text('Provide the bank transaction reference and request ID to ScrapWise admin for verification. Do not pay twice.'),
+                ]);
+              },
+            ),
+            const Text('The collector receives the booking only after verification and pays the full scrap value.'),
+          ] else
+            const Text(
+              'The collector will visit your address, physically weigh the materials, and enter the mutually agreed transaction rates.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium,
+            ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,

@@ -1449,4 +1449,410 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectorReceiptRecorded => 'Trader receipt recorded';
+
+  @override
+  String get householdRewards => 'Household Rewards';
+
+  @override
+  String get simulatedRewardBalance => 'Simulated reward credit balance';
+
+  @override
+  String get rewardHistory => 'Reward history';
+
+  @override
+  String get availableCoupons => 'Available coupons';
+
+  @override
+  String get platformFees => 'Platform Fees';
+
+  @override
+  String get revenueManagement => 'Revenue Management';
+
+  @override
+  String get rewardsManagement => 'Rewards Management';
+
+  @override
+  String get rewardCreditDisclosure =>
+      'Simulated promotional credits only. No cash withdrawal, transfer, or external voucher.';
+
+  @override
+  String get updatePlatformFee => 'Update platform fee';
+
+  @override
+  String get feePerCompletedPickup => 'Fee per completed pickup (INR)';
+
+  @override
+  String get changeReason => 'Change reason';
+
+  @override
+  String get recordManualPayment => 'Record manual payment';
+
+  @override
+  String get traderId => 'Trader ID';
+
+  @override
+  String get amountInr => 'Amount (INR)';
+
+  @override
+  String get paymentReference => 'Payment reference';
+
+  @override
+  String get notesOptional => 'Notes (optional)';
+
+  @override
+  String get record => 'Record';
+
+  @override
+  String get campaign => 'Campaign';
+
+  @override
+  String get coupon => 'Coupon';
+
+  @override
+  String get activeStatus => 'Active';
+
+  @override
+  String get inactiveStatus => 'Inactive';
+
+  @override
+  String get activate => 'Activate';
+
+  @override
+  String get deactivate => 'Deactivate';
+
+  @override
+  String get feeConfiguration => 'Fee configuration';
+
+  @override
+  String get manualPaymentHistory => 'Manual payment history';
+
+  @override
+  String get noPaymentRecords => 'No payment records.';
+
+  @override
+  String get outstandingTraderBalances => 'Outstanding Trader balances';
+
+  @override
+  String get noOutstandingBalances => 'No outstanding balances.';
+
+  @override
+  String get assessedRevenue => 'Assessed revenue';
+
+  @override
+  String get genuinelyPaid => 'Genuinely paid';
+
+  @override
+  String get outstandingBalance => 'Outstanding';
+
+  @override
+  String get completedPickups => 'Completed pickups';
+
+  @override
+  String get feeAssessments => 'Fee assessments';
+
+  @override
+  String get paymentRecords => 'Payment records';
+
+  @override
+  String get reverse => 'Reverse';
+
+  @override
+  String get redeem => 'Redeem';
+
+  @override
+  String get noCouponsAvailable => 'No coupons available.';
+
+  @override
+  String get noRewardActivity => 'No reward activity yet.';
+
+  @override
+  String get noRewardsIssued => 'No rewards issued.';
+
+  @override
+  String get noCouponRedemptions => 'No coupon redemptions.';
+
+  @override
+  String get couponRedemptionHistory => 'Coupon redemption history';
+
+  @override
+  String get currentFee => 'Current fee';
+
+  @override
+  String get eligibleFor => 'Eligible for';
+
+  @override
+  String get expiresAt => 'Expires';
+
+  @override
+  String get expiredCoupons => 'Expired coupons';
+
+  @override
+  String get noExpiredCoupons => 'No expired coupons.';
+
+  @override
+  String get redeemedStatus => 'Redeemed';
+
+  @override
+  String get reversedStatus => 'Reversed';
+
+  @override
+  String get redemptionHistory => 'Redemption history';
+
+  @override
+  String get noRedemptionHistory => 'No coupon redemptions.';
+
+  @override
+  String get campaigns => 'Campaigns';
+
+  @override
+  String get noCampaigns => 'No campaigns.';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get inactiveUntilVerified => 'Inactive until verified';
+
+  @override
+  String get couldLoadCampaigns => 'Could not load campaigns.';
+
+  @override
+  String get couldLoadFeeConfiguration => 'Could not load fee configuration.';
+
+  @override
+  String get feePerPickup => 'Fee per pickup';
+
+  @override
+  String get assessed => 'Assessed';
+
+  @override
+  String get paid => 'Paid';
+
+  @override
+  String get feeAssessmentHistory => 'Fee assessment history';
+
+  @override
+  String get noFeeAssessments => 'No fee assessments yet.';
+
+  @override
+  String get paymentHistory => 'Payment history';
+
+  @override
+  String get noRecordedPayments => 'No recorded payments.';
+
+  @override
+  String get recordedPayment => 'Recorded payment';
+
+  @override
+  String get transaction => 'Transaction';
+
+  @override
+  String get simulatedBalance => 'Simulated balance';
+
+  @override
+  String get totalEarned => 'Total earned';
+
+  @override
+  String get totalRedeemed => 'Total redeemed';
+
+  @override
+  String get couldNotLoadRewards => 'Could not load rewards.';
+
+  @override
+  String get couldNotLoadRevenue => 'Could not load revenue.';
+
+  @override
+  String get rewardCredit => 'Reward credit';
+
+  @override
+  String get couldNotLoadPayments => 'Could not load payments.';
+
+  @override
+  String get noMonthlyAnalytics => 'No monthly analytics.';
+
+  @override
+  String get monthlyAssessedRevenue => 'Monthly assessed revenue';
+
+  @override
+  String get monthlyCollectedRevenue => 'Monthly collected revenue';
+
+  @override
+  String get paymentDate => 'Payment date';
+
+  @override
+  String get eligibleServices => 'Eligible services';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get reversalReason => 'Reversal reason';
+
+  @override
+  String get reversePayment => 'Reverse payment';
+
+  @override
+  String get editRewardCampaign => 'Edit reward campaign';
+
+  @override
+  String get createRewardCampaign => 'Create reward campaign';
+
+  @override
+  String get campaignKey => 'Campaign key';
+
+  @override
+  String get campaignName => 'Campaign name';
+
+  @override
+  String get description => 'Description';
+
+  @override
+  String get rewardAmount => 'Reward (INR)';
+
+  @override
+  String get editCoupon => 'Edit coupon';
+
+  @override
+  String get createCoupon => 'Create coupon';
+
+  @override
+  String get couponCode => 'Coupon code';
+
+  @override
+  String get couponName => 'Coupon name';
+
+  @override
+  String get discountType => 'Discount type';
+
+  @override
+  String get percentage => 'Percentage';
+
+  @override
+  String get fixedPromotionalValue => 'Fixed promotional value';
+
+  @override
+  String get discountValue => 'Discount value';
+
+  @override
+  String get totalUsageLimit => 'Total usage limit (optional)';
+
+  @override
+  String get perUserLimit => 'Per-user usage limit';
+
+  @override
+  String get eligibleScrapWiseService => 'Eligible ScrapWise service';
+
+  @override
+  String get chooseExpiryDate => 'Choose expiry date';
+
+  @override
+  String get enterValidFee =>
+      'Enter a valid non-negative fee and change reason.';
+
+  @override
+  String get platformFeeUpdated => 'Platform fee updated.';
+
+  @override
+  String get couldNotUpdateFee => 'Could not update the platform fee.';
+
+  @override
+  String get paymentRequiredFields =>
+      'Trader, positive amount and payment reference are required.';
+
+  @override
+  String get paymentDateFuture => 'Payment date cannot be in the future.';
+
+  @override
+  String get manualPaymentRecorded => 'Manual payment recorded.';
+
+  @override
+  String get couldNotRecordPayment =>
+      'Could not record the payment. Check the balance and reference.';
+
+  @override
+  String get couldNotChangeCoupon => 'Could not change coupon status.';
+
+  @override
+  String get couldNotChangeCampaign => 'Could not change campaign status.';
+
+  @override
+  String get couldNotReversePayment => 'Could not reverse the payment.';
+
+  @override
+  String get enterValidCampaign =>
+      'Enter valid campaign details and reward value.';
+
+  @override
+  String get ewasteActivationEvidence =>
+      'E-waste Champion requires verified collection completion evidence.';
+
+  @override
+  String get couldNotUpdateCampaign => 'Could not update the campaign.';
+
+  @override
+  String get couldNotCreateCampaign => 'Could not create the campaign.';
+
+  @override
+  String get enterValidCoupon => 'Enter valid coupon values and eligibility.';
+
+  @override
+  String get couldNotUpdateCoupon => 'Could not update the coupon.';
+
+  @override
+  String get couldNotCreateCoupon => 'Could not create the coupon.';
+
+  @override
+  String get notProvided => 'Not provided';
+
+  @override
+  String get pickupBookingType => 'Booking type';
+
+  @override
+  String get societyBooking => 'Society pickup';
+
+  @override
+  String get societyBookingHelp =>
+      'One organiser books a single collection and confirms one combined payout for the group.';
+
+  @override
+  String get convenienceFee => 'Convenience fee';
+
+  @override
+  String get netPayout => 'Net payout';
+
+  @override
+  String get pickupFeeHelp =>
+      'We deduct this fee once from the scrap value when the household confirms collection. We waive it if the value is at or below the fee.';
+
+  @override
+  String get pickupFeeChanged =>
+      'The fee changed. Review the new amount before submitting again.';
+
+  @override
+  String get feeSettlements => 'Fee settlements';
+
+  @override
+  String get traderCharge => 'Trader fee per pickup';
+
+  @override
+  String get withheldFees => 'Fees withheld from payouts';
+
+  @override
+  String get legacyTraderFee => 'Previous trader fees';
+
+  @override
+  String get settlementDue => 'Amount to forward';
+
+  @override
+  String get feeSettlementHelp =>
+      'The trader forwards the fee withheld from the household payout to ScrapWise. Traders and collectors pay no extra fee. Payments are recorded manually.';
+
+  @override
+  String get grossScrapValue => 'Gross scrap value';
 }

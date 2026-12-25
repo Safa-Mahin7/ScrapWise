@@ -55,6 +55,9 @@ class _FakeAuthService extends AuthService {
 ///     simulating the HTTP-404 path in the real service.
 class _Unavailable404ApiService extends HouseholdApiService {
   @override
+  Future<Map<String, int>> fetchPickupFees() async => {'household': 50, 'society': 500};
+
+  @override
   Future<List<LocalityModel>> fetchLocalities() async =>
       LocalityModel.verifiedBallariLocalities;
 
@@ -92,6 +95,7 @@ Dio _dioWithConnectionError() {
 /// Minimal [PickupBookingRequest] used by unit tests — only the fields that
 /// [createPickupRequest] requires.
 PickupBookingRequest _minimalRequest() => PickupBookingRequest(
+      acceptedFeePaise: 50,
       householdId: 'user-h-error-test',
       localityId: 'cowl_bazar',
       latitude: 15.136,
@@ -390,9 +394,19 @@ void main() {
       final successDio = Dio(BaseOptions(baseUrl: 'http://localhost:8000'));
       successDio.interceptors.add(InterceptorsWrapper(
         onRequest: (options, handler) {
+          if (options.path == '/api/pickups/fees') {
+            handler.resolve(Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'household': 50, 'society': 500},
+            ));
+            return;
+          }
           if (options.path == '/api/pickups') {
             final payload = options.data as Map<String, dynamic>;
             expect(payload['notes'], '1 Success Road');
+            expect(payload['booking_type'], 'society');
+            expect(payload['accepted_fee_paise'], 500);
             expect(payload['latitude'], closeTo(15.145, 0.001));
             expect(payload['longitude'], closeTo(76.922, 0.001));
             expect(
@@ -439,6 +453,11 @@ void main() {
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
       expect(find.text('Schedule & Slot'), findsOneWidget);
+      final society = find.byKey(const ValueKey('booking-society'));
+      expect(find.textContaining('₹0.50'), findsOneWidget);
+      await tester.ensureVisible(society);
+      await tester.tap(society);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Next Step'));
       await tester.pumpAndSettle();
       expect(find.text('Review Booking Summary'), findsOneWidget);

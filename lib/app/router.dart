@@ -173,15 +173,32 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppConstants.routeOtpVerification,
         name: 'otp-verification',
-        pageBuilder: (context, state) => _buildPage(
-          state: state,
-          child: OtpVerificationScreen(
-            purpose: OtpPurposeLabel.fromRoute(state.pathParameters['purpose']),
-            phoneNumber: state.extra is String ? state.extra as String : null,
-            authService: authService,
-            sessionController: session,
-          ),
-        ),
+        redirect: (context, state) {
+          final purpose = OtpPurposeLabel.fromRoute(
+            state.pathParameters['purpose'],
+          );
+          return purpose == null ? AppConstants.routeLogin : null;
+        },
+        pageBuilder: (context, state) {
+          final purpose = OtpPurposeLabel.fromRoute(
+            state.pathParameters['purpose'],
+          );
+          if (purpose == null) {
+            return _buildPage(
+              state: state,
+              child: const SizedBox.shrink(),
+            );
+          }
+          return _buildPage(
+            state: state,
+            child: OtpVerificationScreen(
+              purpose: purpose,
+              phoneNumber: state.extra is String ? state.extra as String : null,
+              authService: authService,
+              sessionController: session,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppConstants.routeNewPassword,

@@ -13,6 +13,8 @@ class ServiceUnavailableException implements Exception {
   String toString() => message;
 }
 
+class PickupFeeChanged implements Exception {}
+
 /// API Service for Household operations.
 /// Interacts with FastAPI backend following strict security and truthful state rules.
 class HouseholdApiService {
@@ -39,6 +41,22 @@ class HouseholdApiService {
     return LocalityModel.verifiedBallariLocalities;
   }
 
+  Future<Map<String, int>> fetchPickupFees() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/pickups/fees');
+    final data = response.data!;
+    return {
+      'household': data['household'] as int,
+      'society': data['society'] as int,
+      'separate': ['manual', 'demo'].contains(data['booking_fee_mode']) ? 1 : 0,
+      'demo': data['booking_fee_mode'] == 'demo' ? 1 : 0,
+    };
+  }
+
+  Future<Map<String, dynamic>> bookingPaymentInfo() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/pickups/fees');
+    return response.data!;
+  }
+
   /// Create a new household pickup request.
   /// Calls real FastAPI POST /api/pickups.
   /// Household never enters estimated or actual weight.
@@ -57,6 +75,7 @@ class HouseholdApiService {
       }
       return PickupBookingResponse.fromJson(data);
     } on DioException catch (e) {
+      if (e.response?.statusCode == 409) throw PickupFeeChanged();
       if (e.response?.statusCode == 404) {
         throw ServiceUnavailableException(
           'Pickup booking is not available yet. The collection service is still being connected.',
@@ -103,6 +122,25 @@ class HouseholdApiService {
     return response.data!.cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> fetchRewardsWallet() async {
+    final response =
+        await _dio.get<Map<String, dynamic>>('/api/revenue-rewards/household/wallet');
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> redeemCoupon({
+    required String couponCode,
+    required String targetService,
+  }) async {
+    final response =
+        await _dio.post<Map<String, dynamic>>('/api/revenue-rewards/household/coupons/redeem',
+            data: {
+          'coupon_code': couponCode,
+          'target_service': targetService,
+        });
+    return response.data!;
+  }
+
   Future<void> decideTransaction({
     required String transactionId,
     required String householdId,
@@ -123,6 +161,8 @@ class HouseholdApiService {
     try {
       final formData = FormData.fromMap({
         'household_id': request.householdId,
+        if (request.confirmedDevice != null)
+          'confirmed_device': request.confirmedDevice,
         'image': MultipartFile.fromBytes(
           request.imageBytes,
           filename: request.imageFileName,
@@ -141,6 +181,7 @@ class HouseholdApiService {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/e-waste/assessments',
         data: formData,
+        options: Options(receiveTimeout: const Duration(seconds: 190)),
       );
 
       final data = response.data;
@@ -151,12 +192,30 @@ class HouseholdApiService {
     } on DioException catch (e) {
       if (e.response?.statusCode == 404 || e.response?.statusCode == 503) {
         throw ServiceUnavailableException(
-          'E-Waste AI assessment endpoint is not connected on the server yet. '
-          'The ML model integration is in progress.',
+          'Assessment unavailable. Please try again shortly.',
         );
       }
       rethrow;
     }
+  }
+
+  Future<Map<String, List<String>>> fetchEwasteQuestions(String device) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/e-waste/questionnaire/$device',
+    );
+    final questions = response.data!['questions'] as Map<String, dynamic>;
+    return questions.map((key, value) =>
+        MapEntry(key, List<String>.from(value as List)));
+  }
+
+  Future<Map<String, dynamic>> recommendEwaste(
+    String device, int age, Map<String, String> answers,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/e-waste/recommendations',
+      data: {'device': device, 'age': age, 'answers': answers},
+    );
+    return response.data!;
   }
 
   Future<List<ScrapPriceItem>> fetchPriceBoard() async {

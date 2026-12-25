@@ -85,6 +85,7 @@ def main():
 
     for request_id, latitude, longitude in demo_requests:
         payload = PickupRequestCreate(
+            accepted_fee_paise=50,
             household_id=request_id,
             locality_id="DEMO-BALLARI-1",
             latitude=latitude,
@@ -94,7 +95,7 @@ def main():
             materials=["paper", "plastic"],
         )
 
-        create_pickup_request(pickups, payload)
+        create_pickup_request(pickups, payload, fee_config_version=1)
 
     print("Pickup requests created:", len(pickups.documents))
 
@@ -115,6 +116,12 @@ def main():
     assert result["total_clusters"] == 1
     assert result["clustered_requests"] == 2
     assert len(clusters.documents) == 1
+    saved = clusters.documents[0]
+    for key in ("original_distance_km", "optimized_distance_km",
+                "distance_reduction_percent", "pickup_sequence", "priority",
+                "distance_type"):
+        assert saved[key] == result["clusters"][0][key]
+    assert saved["optimized_distance_km"] <= saved["original_distance_km"]
 
     print("\nPICKUP WORKFLOW TEST PASSED!")
 

@@ -29,6 +29,7 @@ enum _Page {
   collections,
   team,
   inventory,
+  fees,
   map,
   forecast,
   market,
@@ -62,6 +63,10 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
   bool _forecastAscending = false;
 
   Timer? _refreshTimer;
+  int _pendingReads = 0;
+  int _loadGeneration = 0;
+  _Row? _cachedProfile, _cachedLocalities;
+  DateTime? _metadataLoadedAt;
 
   @override
   void initState() {
@@ -69,10 +74,12 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
     _refreshTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (mounted &&
           !_busy &&
+          _pendingReads == 0 &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           (_page == _Page.home ||
               _page == _Page.opportunities ||
               _page == _Page.map)) {
-        _reload();
+        _reload(background: true);
       }
     });
   }
@@ -88,7 +95,19 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
   Future<_Row> _get(String path, [Map<String, Object?>? query]) async =>
       (await _dio.get<_Row>(path, queryParameters: query)).data!;
 
-  Future<List<_Row>> _load() => Future.wait([
+  Future<List<_Row>> _load({bool background = false}) async {
+    final generation = ++_loadGeneration;
+    _pendingReads++;
+    // Reuse recently loaded metadata only for automatic polling.
+    // Manual navigation, refresh and writes still request fresh data.
+    final loadedAt = _metadataLoadedAt;
+    final reuse = background &&
+        _cachedProfile != null &&
+        _cachedLocalities != null &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) < const Duration(minutes: 2);
+    try {
+      final result = await Future.wait<_Row>([
         _get('/api/platform/trader/workspace', {
           'offset': _offset,
           if (_locality != null) 'locality_id': _locality,
@@ -96,9 +115,21 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
           if (_slot != null) 'time_slot': _slot,
           if (_date != null) 'preferred_date': _date,
         }),
-        _get('/api/platform/trader/profile'),
-        _get('/api/platform/localities'),
+        if (reuse) Future.value(_cachedProfile!)
+        else _get('/api/platform/trader/profile'),
+        if (reuse) Future.value(_cachedLocalities!)
+        else _get('/api/platform/localities'),
       ]);
+      if (!reuse && generation == _loadGeneration) {
+        _cachedProfile = result[1];
+        _cachedLocalities = result[2];
+        _metadataLoadedAt = DateTime.now();
+      }
+      return result;
+    } finally {
+      _pendingReads--;
+    }
+  }
 
   bool _usesWorkspace(_Page page) => switch (page) {
         _Page.home ||
@@ -111,9 +142,9 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _ => false,
       };
 
-  void _reload() => setState(() {
+  void _reload({bool background = false}) => setState(() {
         _revision++;
-        if (_usesWorkspace(_page)) _data = _load();
+        if (_usesWorkspace(_page)) _data = _load(background: background);
       });
 
   void _open(_Page next) {
@@ -135,6 +166,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
         _Page.collections => _s.traderDeskManagement,
         _Page.team => _s.traderDeskTeam,
         _Page.inventory => _s.inventoryTitle,
+        _Page.fees => _s.feeSettlements,
         _Page.map => _s.collectionIntelligence,
         _Page.forecast => _s.intelForecast,
         _Page.market => _s.traderDeskMarket,
@@ -149,6 +181,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
     Icons.local_shipping_outlined,
     Icons.groups_outlined,
     Icons.inventory_2_outlined,
+    Icons.receipt_long_outlined,
     Icons.map_outlined,
     Icons.stacked_line_chart,
     Icons.price_change_outlined,
@@ -278,7 +311,73 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
     );
   }
 
+  Widget _metricCard(String label, String value) => Card(
+        child: SizedBox(
+          width: 180,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(color: Colors.black54)),
+                const SizedBox(height: 6),
+                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Widget _content() {
+    if (_page == _Page.fees) {
+      return _IndependentRead(
+        key: ValueKey(_revision),
+        load: () => _get('/api/revenue-rewards/trader/fees'),
+        builder: (data) {
+          final assessments = _rows(data['assessments']);
+          final payments = _rows(data['payments']);
+          final currency = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(_s.feeSettlementHelp),
+              const SizedBox(height: 16),
+              Wrap(spacing: 12, runSpacing: 12, children: [
+                _metricCard(_s.completedPickups, '${data['completed_pickups'] ?? 0}'),
+                _metricCard(_s.traderCharge, currency.format(data['fee_per_pickup'] ?? 0)),
+                _metricCard(_s.withheldFees, currency.format(data['household_fees_withheld'] ?? 0)),
+                if ((data['legacy_trader_fees'] as num? ?? 0) > 0)
+                  _metricCard(_s.legacyTraderFee, currency.format(data['legacy_trader_fees'])),
+                _metricCard(_s.paid, currency.format(data['total_paid'] ?? 0)),
+                _metricCard(_s.settlementDue, currency.format(data['settlement_due'] ?? 0)),
+              ]),
+              const SizedBox(height: 20),
+              Text(_s.feeAssessmentHistory, style: Theme.of(context).textTheme.titleMedium),
+              if (assessments.isEmpty) Text(_s.noFeeAssessments),
+              for (final row in assessments)
+                ListTile(
+                  leading: const Icon(Icons.receipt_long_outlined),
+                  title: Text('${_s.transaction} ${row['transaction_id'] ?? ''}'),
+                  subtitle: Text(row['fee_payer'] != 'household'
+                      ? _s.legacyTraderFee
+                      : row['booking_type'] == 'society' ? _s.societyBooking : _s.hhHousehold),
+                  trailing: Text(currency.format((row['fee_amount'] as num?)?.toDouble() ?? 0)),
+                ),
+              const SizedBox(height: 20),
+              Text(_s.paymentHistory, style: Theme.of(context).textTheme.titleMedium),
+              if (payments.isEmpty) Text(_s.noRecordedPayments),
+              for (final row in payments)
+                ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+                  title: Text(row['payment_reference'] as String? ?? ''),
+                  subtitle: Text(row['reversed'] == true ? _s.reversedStatus : _s.recordedPayment),
+                  trailing: Text(currency.format((row['amount'] as num?)?.toDouble() ?? 0)),
+                ),
+            ],
+          );
+        },
+      );
+    }
     if (_page == _Page.inventory) {
       return InventoryWorkspace(key: ValueKey(_revision), dio: _dio);
     }
@@ -540,6 +639,7 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
   String _schedule(_Row row) {
     final value = DateTime.tryParse(row['preferred_date']?.toString() ?? '');
     return [
+      if (row['booking_type'] == 'society') _s.societyBooking,
       if (value != null)
         MaterialLocalizations.of(context).formatMediumDate(value),
       if (row['preferred_time_slot'] case final String slot)
@@ -796,8 +896,13 @@ class _TraderDashboardState extends ConsumerState<TraderDashboard> {
                     .toString())),
             if (row['transaction'] case final _Row tx) ...[
               ListTile(
-                  title: Text(_s.hhDecisionTotal(_num(tx['amount']))),
-                  subtitle: Text(tx['weighed_at']?.toString() ?? '')),
+                  title: Text('${_s.grossScrapValue} ₹${_num(tx['amount'])}'),
+                  subtitle: Text([
+                    tx['weighed_at']?.toString() ?? '',
+                    if (tx['household_payout'] is num)
+                      '${_s.convenienceFee} ₹${_num(tx['convenience_fee'])} · '
+                      '${_s.netPayout} ₹${_num(tx['household_payout'])}',
+                  ].join('\n'))),
               for (final line in _rows(tx['materials']))
                 ListTile(
                     title: Text(

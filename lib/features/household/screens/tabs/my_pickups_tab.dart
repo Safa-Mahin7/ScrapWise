@@ -15,6 +15,7 @@ String recordStatus(BuildContext context, Object? status) {
   final strings = householdStrings(context);
   return switch (status) {
     'pending' => strings.hhPending,
+    'awaiting_fee_payment' => 'Awaiting booking fee verification',
     'assigned' => strings.hhAssigned,
     'accepted' => strings.hhAccepted,
     'awaiting_household_confirmation' => strings.hhAwaiting,
@@ -25,6 +26,12 @@ String recordStatus(BuildContext context, Object? status) {
     _ => '',
   };
 }
+
+Object? _payout(Map<String, dynamic> record) =>
+    record['household_payout'] ?? record['total_amount'];
+
+String _inr(Object? value) =>
+    value is num ? '₹${value.toStringAsFixed(2)}' : '—';
 
 class MyPickupsTab extends StatelessWidget {
   const MyPickupsTab({
@@ -95,8 +102,10 @@ class MyPickupsTab extends StatelessWidget {
                     title: Text(pickup.materials
                         .map((value) => value.replaceAll('_', ' '))
                         .join(', ')),
-                    subtitle: Text(MaterialLocalizations.of(context)
-                        .formatMediumDate(pickup.preferredDate)),
+                    subtitle: Text([
+                      MaterialLocalizations.of(context).formatMediumDate(pickup.preferredDate),
+                      if (pickup.bookingType == 'society') householdStrings(context).societyBooking,
+                    ].join(' · ')),
                     trailing: Text(pickupStatus(context, pickup)),
                     onTap: () => onOpen(pickup),
                   ),
@@ -131,7 +140,7 @@ class MyPickupsTab extends StatelessWidget {
                     leading: const Icon(Icons.receipt_long_outlined),
                     title: Text(
                         recordStatus(context, record['transaction_status'])),
-                    trailing: Text('₹${record['total_amount']}'),
+                    trailing: Text(_inr(_payout(record))),
                     onTap: () => showTransaction(context, record),
                   ),
               ],
@@ -168,7 +177,7 @@ class _ConfirmedTotals extends StatelessWidget {
     final confirmed =
         records.where((record) => record['transaction_status'] == 'confirmed');
     if (confirmed.isEmpty) return const SizedBox.shrink();
-    final value = _sum(confirmed.map((record) => record['total_amount']));
+    final value = _sum(confirmed.map(_payout));
     final weight = _sum(confirmed.expand<Object?>((record) {
       final materials = record['materials'];
       if (materials is! List || materials.isEmpty) return [null];
@@ -259,9 +268,18 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                   ),
                 ),
               Text(
-                  householdStrings(context)
-                      .hhDecisionTotal('₹${record['total_amount']}'),
+                  '${householdStrings(context).grossScrapValue} ${_inr(record['total_amount'])}',
                   style: Theme.of(context).textTheme.titleMedium),
+              if (record['household_payout'] is num) ...[
+                const SizedBox(height: 8),
+                Text('${record['booking_type'] == 'society' ? householdStrings(context).societyBooking : householdStrings(context).hhHousehold}'
+                    ' · ${householdStrings(context).convenienceFee} ${_inr(record['convenience_fee'])}'),
+                Text('${householdStrings(context).netPayout} ${_inr(_payout(record))}',
+                    style: Theme.of(context).textTheme.titleMedium),
+                if (record['transaction_status'] == 'awaiting_household_confirmation' &&
+                    (record['convenience_fee'] as num? ?? 0) > 0)
+                  Text(householdStrings(context).pickupFeeHelp),
+              ],
               if (_busy) const LinearProgressIndicator(),
               if (_failed) Text(householdStrings(context).hhDecisionError),
             ],

@@ -3,7 +3,7 @@
 No public role selection or admin registration. SMS delivery is disabled until
 an actual provider is configured. API clients never choose their own roles.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import partial
 import os
 import re
@@ -239,6 +239,7 @@ def _verify_google_id_token(token: str) -> dict:
             audience=_google_client_ids(),
         )
     except TransportError as exc:
+        print(f"Google verification transport error: {type(exc).__name__}: {exc}")
         raise HTTPException(
             status_code=503,
             detail='Google identity verification is temporarily unavailable',
@@ -452,8 +453,32 @@ def verify_otp(payload: VerifyOtp, request: Request, database=Depends(get_auth_d
             raise HTTPException(status_code=400, detail='Account is not awaiting verification')
         _consume_otp(database, payload.mobile, 'registration', payload.code)
         next_status = 'pending_approval' if user['role'] == 'trader' else 'active'
+        activation_changes = {
+            'phone_verified': True,
+            'status': next_status,
+            'updated_at': now_utc(),
+        }
+
+        if user['role'] == 'household' and next_status == 'active':
+            now = now_utc()
+            welcome = database['reward_campaigns'].find_one({
+                'campaign_key': 'welcome_reward'
+            })
+            rollout_start = welcome.get('starts_at') if welcome else None
+            eligible = False
+
+            if isinstance(rollout_start, datetime):
+                if rollout_start.tzinfo is None:
+                    rollout_start = rollout_start.replace(tzinfo=timezone.utc)
+                eligible = now >= rollout_start
+
+            activation_changes.update({
+                'welcome_reward_rollout_eligible': eligible,
+                'welcome_reward_activation_checked_at': now,
+            })
+
         result = database['users'].update_one({'user_id': user['user_id'], 'status': 'pending_phone'}, {
-            '$set': {'phone_verified': True, 'status': next_status, 'updated_at': now_utc()},
+            '$set': activation_changes,
         })
         if not result.matched_count:
             raise HTTPException(status_code=409, detail='Account status changed during verification')
@@ -1188,4 +1213,8 @@ def admin_capabilities(admin=Depends(require_roles('admin'))):
         'prices': has_permissions(admin, 'prices:manage'),
         'clusters': has_permissions(admin, 'pickups:cluster'),
         'reports': has_permissions(admin, 'transactions:read_all'),
+        'revenue': has_permissions(admin, 'revenue:read_all'),
+        'revenueManage': has_permissions(admin, 'revenue:manage'),
+        'rewards': has_permissions(admin, 'rewards:read_all'),
+        'rewardsManage': has_permissions(admin, 'rewards:manage'),
     }

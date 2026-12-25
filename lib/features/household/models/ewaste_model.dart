@@ -4,6 +4,7 @@ class EwasteAssessmentRequest {
     required this.householdId,
     required this.imageBytes,
     required this.imageFileName,
+    this.confirmedDevice,
     this.deviceBrand,
     this.deviceModel,
     this.deviceAgeYears,
@@ -13,6 +14,7 @@ class EwasteAssessmentRequest {
   final String householdId;
   final List<int> imageBytes;
   final String imageFileName;
+  final String? confirmedDevice;
   final String? deviceBrand;
   final String? deviceModel;
   final int? deviceAgeYears;
@@ -74,6 +76,10 @@ class EwasteAssessmentResult {
     required this.recommendedAction,
     this.recoverableMaterials = const [],
     required this.assessmentStatus,
+    this.visualStatus = '',
+    this.confirmedCategory,
+    this.guesses = const [],
+    this.visualFindings = const [],
   });
 
   factory EwasteAssessmentResult.fromJson(Map<String, dynamic> json) {
@@ -91,6 +97,16 @@ class EwasteAssessmentResult {
               .toList() ??
           const [],
       assessmentStatus: json['assessment_status'] as String? ?? 'completed',
+      confirmedCategory: json['confirmed_device'] as String?,
+      guesses: (json['top_predictions'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .where((p) => p['device'] is String && p['confidence'] is num)
+          .take(3)
+          .map((p) => "${p['device']}   ${((p['confidence'] as num) * 100).toStringAsFixed(2)}%")
+          .toList(),
+      visualStatus: json['visual_status'] as String? ?? '',
+      visualFindings: (json['visual_findings'] as List<dynamic>? ?? [])
+          .whereType<String>().toList(),
     );
   }
 
@@ -102,4 +118,8 @@ class EwasteAssessmentResult {
   final RecommendedAction recommendedAction;
   final List<RecoverableMaterialItem> recoverableMaterials;
   final String assessmentStatus;
+  final String? confirmedCategory;
+  final List<String> guesses;
+  final String visualStatus;
+  final List<String> visualFindings;
 }

@@ -1605,7 +1605,15 @@ def test_admin_bootstrap_and_management_permissions(environment, monkeypatch):
     with pytest.raises(ValueError, match='already exists'):
         bootstrap_admin.provision(db, 'Second Admin', '9766666666', 'OtherOwnerSafe123!', 'test', lambda: codes[-1][1])
     admin = db['users'].find_one({'role': 'admin'})
-    assert admin['permissions'] == ['accounts:manage', 'pickups:read_all']
+    assert admin['permissions'] == [
+    'accounts:manage',
+    'pickups:read_all',
+    'revenue:read_all',
+    'revenue:manage',
+    'rewards:read_all',
+    'rewards:manage',
+    'rewards:redeem',
+]
     assert admin['provisioning_audit']['operator'] == 'test'
     assert admin['password_hash'] != 'LocalOwnerSafe123!'
     token = login(client, '9777777777', 'LocalOwnerSafe123!').json()['access_token']
@@ -1618,6 +1626,10 @@ def test_admin_bootstrap_and_management_permissions(environment, monkeypatch):
         'prices': False,
         'clusters': False,
         'reports': False,
+        'revenue': True,
+        'revenueManage': True,
+        'rewards': True,
+        'rewardsManage': True,
     }
     assert client.get('/api/auth/admin/overview', headers=headers).json()['households'] == 1
     rows = client.get('/api/auth/admin/users?role=admin&search=local&limit=1', headers=headers).json()['items']
@@ -1731,3 +1743,37 @@ def test_admin_managed_trader_and_collector_invitations(environment):
     assert client.post(activation + '/request-otp', json={
         'mobile': '9655555555', 'invitation_token': expiring['invitation_token'],
     }).status_code == 400
+
+
+@pytest.mark.parametrize('days,expected', [
+    (-1, True),
+    (1, False),
+    (None, False),
+])
+def test_welcome_reward_eligibility(environment, days, expected):
+    client, codes = environment
+
+    if days is not None:
+        db['reward_campaigns'].insert_one({
+            'campaign_key': 'welcome_reward',
+            'starts_at': now_utc() + timedelta(days=days),
+            'active': True,
+        })
+
+    verified_household(client, codes)
+
+    user = db['users'].find_one({
+        'mobile': '+919876543210'
+    })
+
+    assert user['welcome_reward_rollout_eligible'] is expected
+
+
+def test_revenue_permissions_not_granted_by_role_alone():
+    capabilities = auth_module.admin_capabilities({
+        'role': 'admin',
+        'permissions': ['accounts:manage'],
+    })
+
+    for key in ['revenue', 'revenueManage', 'rewards', 'rewardsManage']:
+        assert capabilities[key] is False

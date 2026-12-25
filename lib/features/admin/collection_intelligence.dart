@@ -96,8 +96,48 @@ class _CollectionIntelligenceState extends State<CollectionIntelligence> {
     if (!mounted || confirmed != true || _running) return;
     setState(() => _running = true);
     try {
-      await _dio.post<void>('/api/pickups/cluster', data: <String, dynamic>{});
-      if (mounted) _refresh();
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/pickups/cluster',
+        data: <String, dynamic>{},
+      );
+      if (!mounted) return;
+      _refresh();
+
+      final clusters = response.data?['clusters'] as List? ?? [];
+
+      double original = 0;
+      double optimized = 0;
+
+      for (final cluster in clusters) {
+        original += (cluster['original_distance_km'] as num?)
+            ?.toDouble() ?? 0;
+        optimized += (cluster['optimized_distance_km'] as num?)
+            ?.toDouble() ?? 0;
+      }
+
+      final saving = original > 0
+          ? (original - optimized) / original * 100
+          : 0.0;
+
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Smart Pickup Optimization'),
+          content: Text([
+            'Clusters generated: ${clusters.length}',
+            'Original distance: ${original.toStringAsFixed(2)} km',
+            'Optimized distance: ${optimized.toStringAsFixed(2)} km',
+            'Estimated reduction: ${saving.toStringAsFixed(2)}%',
+            'Straight-line estimates, not actual road distances.',
+          ].join('\n\n')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -329,6 +369,19 @@ class _CollectionIntelligenceState extends State<CollectionIntelligence> {
                     if (row['number_of_requests'] case final num size)
                       s.intelRunSize(size.toString()),
                   ].whereType<String>().join(' · '))),
+              if (row['original_distance_km'] is num &&
+                  row['optimized_distance_km'] is num &&
+                  row['distance_type'] == 'straight_line_estimate')
+                ListTile(
+                  dense: true,
+                  title: const Text('Last run: route estimate'),
+                  subtitle: Text(
+                    "${(row['original_distance_km'] as num).toStringAsFixed(2)} km → "
+                    "${(row['optimized_distance_km'] as num).toStringAsFixed(2)} km"
+                    " · ${row['distance_reduction_percent']}% estimated reduction"
+                    "\nStraight-line estimate; priority: ${row['priority']}",
+                  ),
+                ),
             ],
           )),
       ],

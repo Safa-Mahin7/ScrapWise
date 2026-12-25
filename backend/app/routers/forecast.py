@@ -16,7 +16,7 @@ FORECAST_FILE = (
     / "ml"
     / "scrap_forecasting"
     / "evaluation"
-    / "next_week_forecasts.csv"
+    / "next_week_forecasts_v2.csv"
 )
 
 

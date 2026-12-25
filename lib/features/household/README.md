@@ -1,4 +1,4 @@
-﻿# Household dashboard
+# Household dashboard
 
 The Ballari map uses OpenStreetMap tiles. Pin a doorstep on the map or use device location, then choose a locality from the FastAPI list. If the locality endpoint is offline, the app uses the reference points bundled from the same backend catalog. The pin and selected locality carry into booking.
 

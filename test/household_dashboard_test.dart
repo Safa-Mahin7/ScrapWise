@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scrapwise/core/theme/app_theme.dart';
 import 'package:scrapwise/app/router.dart';
 import 'package:scrapwise/features/household/screens/household_section.dart';
+import 'package:scrapwise/features/household/screens/rewards_wallet_view.dart';
 import 'package:scrapwise/features/auth/services/auth_service.dart';
 import 'package:scrapwise/features/auth/services/session_controller.dart';
 import 'package:scrapwise/features/household/models/locality_model.dart';
@@ -38,6 +39,8 @@ class _TestHouseholdApiService extends HouseholdApiService {
   List<ScrapPriceItem> prices = [];
   bool failTransactions = false;
   bool failPrices = false;
+  int rewardWalletRequests = 0;
+  int rewardWalletFailures = 0;
   @override
   Future<List<LocalityModel>> fetchLocalities() async =>
       LocalityModel.verifiedBallariLocalities;
@@ -59,6 +62,27 @@ class _TestHouseholdApiService extends HouseholdApiService {
 
   @override
   Future<double?> fetchPreviousPrice(ScrapPriceItem current) async => 8;
+
+  @override
+  Future<Map<String, dynamic>> fetchRewardsWallet() async {
+    rewardWalletRequests++;
+    if (rewardWalletFailures > 0) {
+      rewardWalletFailures--;
+      throw StateError('Rewards wallet unavailable');
+    }
+    return {
+      'wallet': {
+        'balance': 0.0,
+        'total_earned': 0.0,
+        'total_redeemed': 0.0,
+      },
+      'ledger': <Map<String, dynamic>>[],
+      'coupons': <Map<String, dynamic>>[],
+      'expired_coupons': <Map<String, dynamic>>[],
+      'redeemed_coupons': <Map<String, dynamic>>[],
+      'redemptions': <Map<String, dynamic>>[],
+    };
+  }
 }
 
 void main() {
@@ -135,6 +159,54 @@ void main() {
     expect(find.text('Actual scrap weight'), findsNothing);
   });
 
+  testWidgets('Rewards displays valid empty wallet and coupon states',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(app(section: HouseholdSection.rewards));
+    await tester.pumpAndSettle();
+
+    expect(apiService.rewardWalletRequests, 1);
+    expect(find.byType(RewardsWalletView), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(RewardsWalletView),
+        matching: find.text('Household Rewards'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Available coupons'), findsOneWidget);
+    expect(find.text('No coupons available.'), findsOneWidget);
+    expect(find.text('Reward history'), findsOneWidget);
+    expect(find.text('No reward activity yet.'), findsOneWidget);
+    expect(find.text('No coupon redemptions.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rewards shows request errors and retry reloads the wallet',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    apiService.rewardWalletFailures = 1;
+
+    await tester.pumpWidget(app(section: HouseholdSection.rewards));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load rewards.'), findsOneWidget);
+    expect(apiService.rewardWalletRequests, 1);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(apiService.rewardWalletRequests, 2);
+    expect(find.text('No coupons available.'), findsOneWidget);
+    expect(find.text('Could not load rewards.'), findsNothing);
+  });
+
   testWidgets(
       'Home previews household prices and My Activity shows confirmed totals',
       (tester) async {
@@ -153,6 +225,8 @@ void main() {
         'transaction_status': 'confirmed',
         'confirmed_at': '2026-11-27T09:00:00Z',
         'total_amount': 45,
+        'convenience_fee': 0.50,
+        'household_payout': 44.50,
         'materials': [
           {'actual_weight_kg': 5.25}
         ],
@@ -210,7 +284,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Recovered weight: 5.25 kg'), findsOneWidget);
     expect(find.text('Confirmed collections: 1'), findsOneWidget);
-    expect(find.text('Confirmed value: ₹45.00'), findsOneWidget);
+    expect(find.text('Confirmed value: ₹44.50'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -314,7 +388,7 @@ void main() {
     await tester.tap(find.text('E-Waste Intelligence'));
     await tester.pumpAndSettle();
     expect(find.text('E-Waste Intelligence'), findsOneWidget);
-    expect(find.textContaining('AI Service Under Integration'), findsOneWidget);
+    expect(find.textContaining('AI-Assisted Device Assessment'), findsOneWidget);
 
     // Tab 3: Profile
     await tester.tap(find.byTooltip('Profile'));

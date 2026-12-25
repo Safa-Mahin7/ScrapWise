@@ -29,6 +29,7 @@ void main() {
     test('serializes materials as a list of strings, never requesting weight',
         () {
       final request = PickupBookingRequest(
+        acceptedFeePaise: 50,
         householdId: 'user-h123',
         localityId: 'cowl_bazar',
         latitude: 15.13649,
@@ -43,6 +44,8 @@ void main() {
       final json = request.toJson();
 
       expect(json['materials'], ['newspaper', 'PET_plastic']);
+      expect(json['booking_type'], 'household');
+      expect(json['accepted_fee_paise'], 50);
       expect(json['materials'], isNot(contains('requested_materials')));
       expect(json.containsKey('estimated_weight'), isFalse);
       expect(json.containsKey('actual_weight'), isFalse);
@@ -177,14 +180,14 @@ void main() {
       );
 
       expect(find.text('E-Waste Intelligence'), findsOneWidget);
-      expect(find.text('AI Service Under Integration'), findsOneWidget);
+      expect(find.text('AI-Assisted Device Assessment'), findsOneWidget);
       expect(
-        find.textContaining('ScrapWise does not display fabricated AI scores'),
+        find.textContaining('AI visual findings are preliminary'),
         findsOneWidget,
       );
 
       // Button should be disabled
-      final submitButtonFinder = find.byType(FilledButton);
+      final submitButtonFinder = find.widgetWithText(FilledButton, 'Submit for AI Assessment');
       final submitButton = tester.widget<FilledButton>(submitButtonFinder);
       expect(submitButton.onPressed, isNull);
     });
@@ -224,6 +227,7 @@ void main() {
       final service = HouseholdApiService(dio: dio);
       final result = await service.createPickupRequest(
         PickupBookingRequest(
+          acceptedFeePaise: 50,
           householdId: 'H123',
           localityId: 'cowl_bazar',
           latitude: 15.136,
