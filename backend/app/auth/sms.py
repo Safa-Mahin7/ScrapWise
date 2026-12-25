@@ -43,15 +43,15 @@ def _require_provider(provider: str) -> None:
         return
     if provider == 'http':
         if (not os.getenv('AUTH_SMS_HTTP_URL', '').startswith('https://')
-                or not os.getenv('AUTH_SMS_HTTP_TOKEN')):
+                or not os.getenv('AUTH_SMS_HTTP_TOKEN', '').strip()):
             raise HTTPException(
                 status_code=503,
                 detail='SMS delivery provider is not configured',
             )
         return
     if provider == 'msg91':
-        if (not os.getenv('AUTH_SMS_MSG91_AUTH_KEY')
-                or not os.getenv('AUTH_SMS_MSG91_TEMPLATE_ID')):
+        if (not os.getenv('AUTH_SMS_MSG91_AUTH_KEY', '').strip()
+                or not os.getenv('AUTH_SMS_MSG91_TEMPLATE_ID', '').strip()):
             raise HTTPException(
                 status_code=503,
                 detail='SMS delivery provider is not configured',

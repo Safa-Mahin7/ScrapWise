@@ -62,6 +62,7 @@ class FakeAuthService extends AuthService {
   final Map<String, dynamic> passwordUser;
   Map<String, dynamic> _currentUser = {};
 
+  DioException? registrationError;
   String? registeredIdToken;
   String? registeredMobile;
   String? registeredName;
@@ -77,6 +78,7 @@ class FakeAuthService extends AuthService {
     required String fullName,
     required String localityId,
   }) async {
+    if (registrationError != null) throw registrationError!;
     registeredIdToken = idToken;
     registeredMobile = mobile;
     registeredName = fullName;
@@ -176,6 +178,56 @@ void main() {
     expect(router.routerDelegate.currentConfiguration.uri.path,
         '/otp/registration');
   });
+
+  testWidgets(
+    'Google sign-up distinguishes an SMS failure from a Google outage',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final service = FakeAuthService();
+      final router = createAppRouter(
+        initialLocation: '/register',
+        authService: service,
+        googleIdentityProvider: FakeGoogleIdentityProvider(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(_wrapRouter(router));
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Google Household');
+      await tester.enterText(fields.at(1), '9876543210');
+      await tester.enterText(fields.at(2), 'Cowl Bazar');
+      final options = RequestOptions(path: '/api/auth/google/register');
+      final l10n = AppLocalizations.of(tester.element(fields.first));
+      for (final entry in {
+        'SMS delivery provider is not configured': l10n.smsUnavailable,
+        'SMS delivery unavailable': l10n.smsUnavailable,
+        'Google sign-in is not configured': l10n.googleConfigurationMissing,
+        'Google identity verification is temporarily unavailable':
+            l10n.googleVerificationUnavailable,
+      }.entries) {
+        service.registrationError = DioException(
+          requestOptions: options,
+          response: Response(
+            requestOptions: options,
+            statusCode: 503,
+            data: {'detail': entry.key},
+          ),
+        );
+        await tester.ensureVisible(find.text('Continue'));
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(find.text(entry.value), findsOneWidget);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/register',
+        );
+      }
+    },
+  );
 
   testWidgets('Google login routes using the backend role', (tester) async {
     final service = FakeAuthService(
