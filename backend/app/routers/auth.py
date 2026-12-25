@@ -23,7 +23,7 @@ from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from backend.app.auth import sms
-from backend.app.auth.demo_google import identity_from_verified_claims, user_from_demo_identity
+from backend.app.auth.demo_google import identity_from_verified_claims, identity_from_demo_code, user_from_demo_identity
 from backend.app.auth.dependencies import (
     bearer, current_user, get_auth_db, has_permissions, require_roles, session_account_is_active,
 )
@@ -550,6 +550,11 @@ def _enforce_login_rate_limits(database, request: Request, mobile: str) -> None:
 def login(payload: LoginRequest, request: Request, response: Response,
           database=Depends(get_auth_db)):
     _enforce_login_rate_limits(database, request, payload.mobile)
+    demo = identity_from_demo_code(database, payload.mobile, payload.password)
+    demo_user = user_from_demo_identity(database, demo) if demo else None
+    if demo_user:
+        response.headers["Cache-Control"] = "no-store"
+        return _make_session(database, demo_user, demo_identity=demo)
     user = database['users'].find_one({'mobile': payload.mobile})
     if not PASSWORD_VERIFICATION_SLOTS.acquire(blocking=False):
         raise HTTPException(
