@@ -23,6 +23,7 @@ from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from backend.app.auth import sms
+from backend.app.auth.demo_google import identity_from_verified_claims, user_from_demo_identity
 from backend.app.auth.dependencies import (
     bearer, current_user, get_auth_db, has_permissions, require_roles, session_account_is_active,
 )
@@ -316,7 +317,7 @@ def _consume_otp(database, mobile: str, purpose: str, code: str, *, subject: str
         raise HTTPException(status_code=409, detail='Verification code already used')
 
 
-def _make_session(database, user: dict) -> LoginResponse:
+def _make_session(database, user: dict, *, demo_identity=None) -> LoginResponse:
     access_token = random_secret()
     refresh_token = random_secret()
     now = now_utc()
@@ -330,6 +331,7 @@ def _make_session(database, user: dict) -> LoginResponse:
         'created_at': now,
         'expires_at': now + REFRESH_EXPIRY,
         'revoked': False,
+        **({'demo_identity': demo_identity} if demo_identity is not None else {}),
     })
     return LoginResponse(
         access_token=access_token,
@@ -576,6 +578,11 @@ def login_with_google(
     claims = _verify_google_id_token(payload.id_token)
     user = database['users'].find_one({'google_sub': claims['sub']})
     if not user:
+        demo = identity_from_verified_claims(database, claims)
+        demo_user = user_from_demo_identity(database, demo) if demo else None
+        if demo_user:
+            response.headers['Cache-Control'] = 'no-store'
+            return _make_session(database, demo_user, demo_identity=demo)
         raise HTTPException(status_code=404, detail='Google identity is not linked')
     if user.get('status') != 'active' or not user.get('phone_verified'):
         raise HTTPException(status_code=403, detail='Account is not active or verified')
@@ -619,8 +626,13 @@ def refresh_session(payload: RefreshRequest, database=Depends(get_auth_db)):
             )
         raise HTTPException(status_code=401, detail='Invalid or expired refresh token')
 
-    user = database['users'].find_one({'user_id': session['user_id']})
-    if not session_account_is_active(session, user):
+    if 'demo_identity' in session:
+        user = user_from_demo_identity(database, session['demo_identity'])
+        active = bool(user and user['user_id'] == session['user_id'])
+    else:
+        user = database['users'].find_one({'user_id': session['user_id']})
+        active = session_account_is_active(session, user)
+    if not active:
         database['auth_sessions'].update_one(
             {'session_id': session['session_id']},
             {'$set': {'revoked': True}},
