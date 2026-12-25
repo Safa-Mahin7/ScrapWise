@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-pymongo
+pymongo[srv]
 python-dotenv
 python-multipart
 argon2-cffi
@@ -11,7 +11,8 @@ pandas
 numpy
 scikit-learn
 Pillow
-tensorflow
+tensorflow-cpu
 ultralytics
 torch
+torchvision
 joblib

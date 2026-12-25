@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+.venv*
+**/.venv*
+.dart_tool
+build
+**/node_modules
+**/*credentials*
+**/*secret*
+**/*.pem
+**/*.key

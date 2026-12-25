@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../../core/config/app_config.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -38,11 +40,33 @@ class OfficialGoogleIdentityProvider implements GoogleIdentityProvider {
 
   @override
   Future<void> initialize() {
-    const clientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
-    if (clientId.isEmpty) {
-      return Future<void>.error(const GoogleIdentityConfigurationException());
+    return _initialization ??= _initializeConfiguredClient();
+  }
+
+  Future<void> _initializeConfiguredClient() async {
+    try {
+      var clientId = const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+      if (clientId.isEmpty && kIsWeb) {
+        final client = Dio(BaseOptions(
+          baseUrl: AppConfig.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ));
+        try {
+          final response = await client.get<Map<String, dynamic>>('/api/config');
+          clientId = response.data?['google_web_client_id'] as String? ?? '';
+        } finally {
+          client.close();
+        }
+      }
+      if (clientId.isEmpty) {
+        throw const GoogleIdentityConfigurationException();
+      }
+      await _initialize(clientId);
+    } catch (_) {
+      _initialization = null;
+      rethrow;
     }
-    return _initialization ??= _initialize(clientId);
   }
 
   Future<void> _initialize(String clientId) async {

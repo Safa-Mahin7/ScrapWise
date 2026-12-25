@@ -4,6 +4,9 @@ import asyncio
 import logging
 import os
 from fastapi import FastAPI, HTTPException
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pymongo.errors import PyMongoError
 
 from backend.app.database import client, DATABASE_NAME
@@ -28,6 +31,13 @@ from backend.app.services.revenue_rewards_service import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if os.getenv("SCRAPWISE_ENV") == "production":
+        if not os.getenv("MONGODB_URI", "").startswith("mongodb+srv://") or not os.getenv("DATABASE_NAME"):
+            raise RuntimeError("Explicit Atlas URI and database required for hosted deployment")
+        if os.getenv("AUTH_LOCAL_OTP_ENABLED") == "1":
+            raise RuntimeError("Local OTP is forbidden in hosted deployment")
+        if os.getenv("SCRAPWISE_BOOKING_PAYMENT_MODE") not in {"manual", "disabled"}:
+            raise RuntimeError("Choose manual verified booking fees or disabled booking in hosted deployment")
     initialize_auth_indexes()
     verify_collection_transaction_index(
         client[DATABASE_NAME]["collection_transactions"]
@@ -97,8 +107,19 @@ from backend.app.routers.ewaste import router as ewaste_router
 app.include_router(ewaste_router)
 app.include_router(revenue_rewards_router)
 
+web_dir = Path(os.environ["SCRAPWISE_WEB_DIR"]) if os.environ.get("SCRAPWISE_WEB_DIR") else None
+
+@app.get("/api/config")
+def public_config():
+    # OAuth web client IDs are public identifiers, not client secrets.
+    client_id = os.getenv("GOOGLE_WEB_CLIENT_ID", "").strip()
+    allowed = {value.strip() for value in os.getenv("AUTH_GOOGLE_CLIENT_IDS", "").split(",")}
+    return {"google_web_client_id": client_id if client_id in allowed else ""}
+
 @app.get("/")
 def home():
+    if web_dir is not None:
+        return FileResponse(web_dir / "index.html", headers={"Cache-Control": "no-cache"})
     return {
         "message": "Welcome to ScrapWise API",
         "status": "running",
@@ -121,3 +142,8 @@ def health_check():
             status_code=503,
             detail="MongoDB connection unavailable.",
         ) from error
+
+
+# Mount last so /api/* and /health are handled by the backend first.
+if web_dir is not None:
+    app.mount("/", StaticFiles(directory=web_dir), name="flutter-web")

@@ -1,10 +1,18 @@
 """Pure fee rules. These tests require no MongoDB connection."""
 import unittest
+from unittest.mock import patch
+from fastapi import HTTPException
 
-from backend.app.services.pickup_fees import gross_value, payout_preview, schedule
+from backend.app.services.pickup_fees import booking_payment_config, gross_value, payout_preview, schedule
 
 
 class PickupFeeTests(unittest.TestCase):
+    def test_hosted_unconfigured_booking_is_blocked(self):
+        with patch.dict("os.environ", {"SCRAPWISE_BOOKING_PAYMENT_MODE": "disabled"}):
+            with self.assertRaises(HTTPException) as error:
+                booking_payment_config()
+            self.assertEqual(error.exception.status_code, 503)
+
     def test_legacy_trader_configuration_does_not_set_household_fees(self):
         self.assertEqual(schedule({"config_version": 7, "fee_amount": 20}),
                          {"household": 50, "society": 500, "config_version": 7})

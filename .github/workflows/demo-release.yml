@@ -1,0 +1,35 @@
+name: ScrapWise release checks
+on:
+  push:
+    branches: [integration/scrapwise-demo-final]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install API test requirements
+        run: |
+          python -m pip install fastapi uvicorn pymongo python-dotenv python-multipart argon2-cffi google-auth httpx requests pandas numpy scikit-learn Pillow pytest
+      - name: Isolated backend tests
+        run: python -m pytest backend/tests -q --ignore=backend/tests/test_collection_transaction_mongodb.py --ignore=backend/tests/test_revenue_rewards_mongodb.py
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter stable
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Flutter tests and web build
+        run: |
+          flutter pub get
+          flutter test
+          flutter build web --release --no-pub --dart-define=API_BASE_URL=same-origin

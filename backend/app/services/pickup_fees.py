@@ -6,6 +6,8 @@ import re
 
 def booking_payment_config():
     mode = os.getenv("SCRAPWISE_BOOKING_PAYMENT_MODE", "legacy").strip().lower()
+    if mode == "disabled":
+        raise HTTPException(503, "Booking payment is not configured for this deployment.")
     if mode == "legacy":
         return {"booking_fee_mode": "legacy"}
     if mode == "demo":
