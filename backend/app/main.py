@@ -3,12 +3,13 @@ from contextlib import asynccontextmanager
 import asyncio
 import logging
 import os
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pymongo.errors import PyMongoError
 
+from backend.app.auth.hosted import configuration_issues, web_client_id
 from backend.app.database import client, DATABASE_NAME
 from backend.app.routers.collection_transactions import router
 from backend.app.routers.pickup_requests import router as pickup_router
@@ -38,6 +39,12 @@ async def lifespan(app: FastAPI):
             raise RuntimeError("Local OTP is forbidden in hosted deployment")
         if os.getenv("SCRAPWISE_BOOKING_PAYMENT_MODE") not in {"manual", "disabled"}:
             raise RuntimeError("Choose manual verified booking fees or disabled booking in hosted deployment")
+        problems = configuration_issues()
+        if problems:
+            message = "Hosted sign-in configuration incomplete: " + "; ".join(problems)
+            if os.getenv("SCRAPWISE_REQUIRE_AUTH_CONFIG") == "1":
+                raise RuntimeError(message)
+            logging.getLogger(__name__).warning(message)
     initialize_auth_indexes()
     verify_collection_transaction_index(
         client[DATABASE_NAME]["collection_transactions"]
@@ -110,11 +117,10 @@ app.include_router(revenue_rewards_router)
 web_dir = Path(os.environ["SCRAPWISE_WEB_DIR"]) if os.environ.get("SCRAPWISE_WEB_DIR") else None
 
 @app.get("/api/config")
-def public_config():
-    # OAuth web client IDs are public identifiers, not client secrets.
-    client_id = os.getenv("GOOGLE_WEB_CLIENT_ID", "").strip()
-    allowed = {value.strip() for value in os.getenv("AUTH_GOOGLE_CLIENT_IDS", "").split(",")}
-    return {"google_web_client_id": client_id if client_id in allowed else ""}
+def public_config(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return {"google_web_client_id": web_client_id()}
+
 
 @app.get("/")
 def home():

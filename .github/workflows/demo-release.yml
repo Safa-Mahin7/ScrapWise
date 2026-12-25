@@ -1,7 +1,7 @@
 name: ScrapWise release checks
 on:
   push:
-    branches: [integration/scrapwise-demo-final]
+    branches: [integration/scrapwise-demo-final, fix/scrapwise-hosted-auth-checks]
   workflow_dispatch:
 permissions:
   contents: read

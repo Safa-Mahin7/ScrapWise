@@ -99,6 +99,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       final l10n = AppLocalizations.of(context);
+      final body = error.response?.data;
+      final detail = body is Map ? body['detail'] : null;
       setState(() {
         _errorMessage = switch (error.response?.statusCode) {
           401 => l10n.googleIdentityInvalid,
@@ -108,9 +110,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               : l10n.googleAccountConflict,
           422 => l10n.registrationDetailsInvalid,
           429 => l10n.otpRateLimited,
-          503 => googleIdToken == null
-              ? l10n.smsUnavailable
-              : l10n.googleVerificationUnavailable,
+          503 => switch (detail) {
+              'Google sign-in is not configured' =>
+                l10n.googleConfigurationMissing,
+              'Google identity verification is temporarily unavailable' =>
+                l10n.googleVerificationUnavailable,
+              'SMS delivery provider is not configured' ||
+              'SMS delivery unavailable' ||
+              'Authentication OTP secret is not configured' =>
+                l10n.smsUnavailable,
+              _ => l10n.errorGeneric,
+            },
           _ => error.response == null
               ? l10n.authNetworkUnavailable
               : l10n.errorGeneric,
