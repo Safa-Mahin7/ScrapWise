@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -5,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from backend.app.auth.demo_google import (
-    demo_role, identity_from_verified_claims, user_from_demo_identity,
+    demo_role, identity_from_verified_claims, user_from_demo_identity, identity_from_demo_code,
     demo_request_allowed,
 )
 
@@ -74,6 +76,15 @@ class DemoAuthTests(unittest.TestCase):
         self.database.existing_user = {"user_id": "real"}
         self.assertIsNone(demo_role(self.database, email))
 
+    def test_demo_password_and_revocation(self):
+        code = "random-example-only"
+        env = {"SCRAPWISE_DEMO_CODES": json.dumps({"+919000000001": {"email": "test-admin@gmail.com", "hash": hashlib.sha256(code.encode()).hexdigest()}})}
+        with patch.dict(os.environ, env):
+            identity = identity_from_demo_code(self.database, "+919000000001", code)
+            self.assertEqual(user_from_demo_identity(self.database, identity)["role"], "admin")
+            self.assertIsNone(identity_from_demo_code(self.database, "+919000000001", "wrong"))
+        self.assertIsNone(user_from_demo_identity(self.database, identity))
+
     def test_no_mutations_or_private_reads(self):
         def permitted(role, method, path):
             return demo_request_allowed({"role": role}, SimpleNamespace(method=method, url=SimpleNamespace(path=path)))
@@ -81,6 +92,8 @@ class DemoAuthTests(unittest.TestCase):
         self.assertFalse(permitted("admin", "GET", "/api/auth/admin/users"))
         self.assertFalse(permitted("admin", "POST", "/api/platform/admin/users/example/suspend"))
         self.assertFalse(permitted("trader", "POST", "/api/pickups/cluster"))
+        self.assertTrue(permitted("admin", "POST", "/api/prices/publish-batch"))
+        self.assertFalse(permitted("trader", "POST", "/api/prices/publish-batch"))
         self.assertTrue(permitted("household", "POST", "/api/e-waste/assessments"))
         self.assertFalse(permitted("admin", "POST", "/api/e-waste/assessments"))
         self.assertTrue(permitted("household", "GET", "/api/e-waste/questionnaire/smartphone"))
