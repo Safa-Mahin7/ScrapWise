@@ -1,10 +1,11 @@
 """Backend authorization, reusable by all ScrapWise routers."""
 from collections.abc import Callable
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from backend.app.database import db
 from .security import now_utc, token_digest
+from .demo_google import user_from_demo_identity, demo_request_allowed
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -13,7 +14,7 @@ def get_auth_db():
     return db
 
 
-def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), database=Depends(get_auth_db)) -> dict:
+def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), database=Depends(get_auth_db), request: Request = None) -> dict:
     if credentials is None or credentials.scheme.lower() != 'bearer':
         raise HTTPException(status_code=401, detail='Authentication required', headers={'WWW-Authenticate': 'Bearer'})
     now = now_utc()
@@ -26,6 +27,13 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
         ],
         'revoked': False,
     })
+    if session and "demo_identity" in session:
+        user = user_from_demo_identity(database, session["demo_identity"])
+        if not user or user["user_id"] != session["user_id"]:
+            raise HTTPException(status_code=401, detail="Demo session expired")
+        if not demo_request_allowed(user, request):
+            raise HTTPException(status_code=403, detail="Demo access is read-only")
+        return user
     user = database['users'].find_one({'user_id': session['user_id']}) if session else None
     if session is None or not session_account_is_active(session, user):
         raise HTTPException(
