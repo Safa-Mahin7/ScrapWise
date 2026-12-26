@@ -9,6 +9,8 @@ Ballari Institute of Technology and Management, Ballari
 
 [Workflow](#5-end-to-end-pickup-workflow) · [Machine learning](#8-machine-learning-modules) · [Database](#10-mongodb-data-design) · [Local setup](#12-running-the-project-locally)
 
+**[Complete mini project report (Word document)](docs/ScrapWise_Final.docx)**
+
 ---
 
 ## 1. Project overview
