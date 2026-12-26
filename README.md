@@ -104,6 +104,8 @@ Open **Community Collection → Schedule a pickup**. Select the operational loca
 
 ### Step 2 — Admin: Monitor pickup demand
 
+![Admin Dashboard showing platform overview, operational metrics and management modules](docs/demo-screenshots/admin-dashboard.webp)
+
 The administrator monitors registered users, pending pickups, disputes and audit history. Where separate booking-fee demo mode is enabled, a permitted admin verifies the simulated booking under **Revenue Management** before it becomes eligible for dispatch.
 
 **Admin dashboard capabilities**
