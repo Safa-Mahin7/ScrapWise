@@ -106,7 +106,14 @@ Open **Community Collection → Schedule a pickup**. Select the operational loca
 
 The administrator monitors registered users, pending pickups, disputes and audit history. Where separate booking-fee demo mode is enabled, a permitted admin verifies the simulated booking under **Revenue Management** before it becomes eligible for dispatch.
 
-![Admin platform overview and operations management](docs/demo-screenshots/admin-overview.webp)
+**Admin dashboard capabilities**
+
+- **Platform overview:** registered household count, pending pickups, disputes and audit history.
+- **Operations:** user, trader and collector management, pickup management and invitations.
+- **Platform management:** daily market prices, materials, localities and e-waste recovery partners.
+- **Intelligence and data quality:** geospatial demand, DBSCAN clusters, predictive analytics, market intelligence, collection reports, inventory monitoring and model performance.
+- **Revenue and rewards:** booking-fee verification, fee accounting, reward campaigns, wallets and coupons.
+- **Account and security:** authorized administrative access and session management.
 
 ### Step 3 — Trader: Review eligible requests and assign a collector
 
